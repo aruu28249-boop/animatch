@@ -10,12 +10,13 @@
         PICK A MOOD  ·  MIX A GENRE  ·  SKIP THE FILLER  ·  WATCH SOMETHING
 ```
 
-> **A dark, chaotic anime discovery engine — mood search, genre mixing, and filler detection, powered by real MyAnimeList data. Zero backend, zero sign-up.**
+> **A dark, chaotic anime discovery engine — mood search, genre mixing, and filler detection, powered by real MyAnimeList data.**
 
 [![Vercel](https://img.shields.io/badge/Deployed-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://animatch-hazel.vercel.app/)
 [![HTML5](https://img.shields.io/badge/HTML-5-E34F26?style=flat-square&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
 [![CSS3](https://img.shields.io/badge/CSS-3-1572B6?style=flat-square&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Jikan](https://img.shields.io/badge/Jikan%20API-v4-2E51A2?style=flat-square)](https://jikan.moe)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
 
@@ -36,11 +37,9 @@
 
 ## What It Does
 
-AniMatch is a static, multi-page anime discovery site built with vanilla HTML, CSS, and JavaScript — no framework, no build step, no backend. It exists because finding what to watch is harder than it should be: genre filters don't capture *mood*, long-running shows hide hundreds of filler episodes, and most "recommended for you" engines are a black box.
+AniMatch is an anime discovery site built with vanilla HTML, CSS, and JavaScript on the frontend, and a lightweight Node.js/Express backend that securely proxies AI-powered filler lookups via Groq. It exists because finding what to watch is harder than it should be: genre filters don't capture *mood*, long-running shows hide hundreds of filler episodes, and most "recommended for you" engines are a black box.
 
-AniMatch fixes that with four focused tools. Mood-based search maps natural-language vibes ("dark psychological with betrayal") to real anime via the **Jikan API** (an unofficial MyAnimeList REST wrapper, no key required). The **Filler Checker** cross-references a self-scraped local dataset to tell you exactly which episodes to skip. The **Genre Mixer** finds anime satisfying two genres at once. And **Year-Wise Rankings** let you browse the best of any year from 1990 to 2026, live-airing shows included.
-
-Every page is fully responsive and runs entirely client-side — open `index.html` and it works.
+AniMatch fixes that with four focused tools. Mood-based search maps natural-language vibes ("dark psychological with betrayal") to real anime via the **Jikan API**. The **Filler Checker** first checks a self-scraped local dataset, then falls back to an AI backend (Groq/LLaMA) for any series not in the local DB — the API key never touches the frontend. The **Genre Mixer** finds anime satisfying two genres at once. And **Year-Wise Rankings** let you browse the best of any year from 1990 to 2026, live-airing shows included.
 
 ---
 
@@ -48,23 +47,23 @@ Every page is fully responsive and runs entirely client-side — open `index.htm
 
 ### Mood-Based Search
 
-Type how you feel instead of picking from a genre dropdown — `"sad at 3am"`, `"brain off only fights"`, `"main character energy"`. A keyword-to-mood map translates free text into genre-weighted Jikan queries, falling back to a direct title search if nothing matches. The homepage also surfaces a daily **Anime of the Day**, deterministically picked from the current Top 25 so every visitor sees the same pick on a given day.
+Type how you feel instead of picking from a genre dropdown — `"sad at 3am"`, `"brain off only fights"`, `"main character energy"`. A keyword-to-mood map translates free text into genre-weighted Jikan queries. The homepage also surfaces a daily **Anime of the Day**, deterministically picked from the current Top 25.
 
 ### Filler Checker
 
-Search any long-running series and get a full breakdown: total episodes, canon count, filler count, and filler percentage — plus filler episodes grouped into readable ranges (`EP 26`, `EP 97–220`) with mixed canon/filler episodes flagged separately. Skip advice is generated from the filler ratio. Data comes from a one-time scrape of animefillerlist.com, cached locally so the page never depends on a live scraper.
+Search any long-running series and get a full breakdown: total episodes, canon count, filler count, and filler percentage — plus filler episodes grouped into readable ranges with mixed canon/filler flagged separately. The lookup uses a three-step fallback:
+
+1. **Local DB** (`data/fillers.json`) — instant, no network call
+2. **AI backend** (Groq/LLaMA via Express) — covers anything not in the local DB
+3. **Not found** — graceful error if both sources miss
 
 ### Genre Mixer
 
-Select a primary and secondary genre from two independent panels and the mixer queries Jikan's genre-intersection parameters, ranked by score with pagination support. Ten "legendary combo" presets (Dark Fantasy, Space Horror, Mecha War, and more) auto-fill both panels and run instantly for one-click discovery.
+Select a primary and secondary genre from two independent panels and the mixer queries Jikan's genre-intersection parameters, ranked by score. Ten "legendary combo" presets (Dark Fantasy, Space Horror, Mecha War, and more) run instantly.
 
 ### Year-Wise Rankings
 
-Step through any year from 1990 to 2026 with arrow navigation or quick-jump buttons. Each year renders a gold/silver/bronze podium for the top 3, followed by a full top 10 list with posters, scores, and genres. For 2025–2026, the query end date is set to today so currently airing anime are correctly included.
-
-### Chaotic, Intentional Design
-
-Dark theme (`#08080a`), high-contrast accent palette (red `#ff003c`, teal `#00f5d4`, yellow `#ffd60a`), and a deliberately broken grid — staggered cards, a scrolling news ticker, and a live status badge — built with Bebas Neue, Rajdhani, and Space Mono.
+Step through any year from 1990 to 2026 with arrow navigation. Each year renders a gold/silver/bronze podium for the top 3, followed by a full top 10 with posters, scores, and genres. For 2025–2026, currently airing anime are included live.
 
 ---
 
@@ -77,13 +76,7 @@ Dark theme (`#08080a`), high-contrast accent palette (red `#ff003c`, teal `#00f5
 | Dedicated filler episode breakdown | ✅ | ❌ | ❌ | ❌ |
 | Two-genre intersection mixer | ✅ | ❌ Single genre only | ❌ Single genre only | ❌ Single genre only |
 | Year-wise podium rankings | ✅ | ⚠️ Buried in filters | ⚠️ Buried in filters | ❌ |
-| No backend / no database | ✅ | ❌ | ❌ | ❌ |
 | Free & open source | ✅ | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary |
-| Works offline after first load* | ✅ | ❌ | ❌ | ❌ |
-
-<sub>*Static assets only — live anime data still requires a Jikan API call.</sub>
-
-The gap AniMatch fills: **fast, opinionated discovery tools** for specific, recurring frustrations — not another general-purpose tracker with a recommendation tab bolted on.
 
 ---
 
@@ -91,13 +84,15 @@ The gap AniMatch fills: **fast, opinionated discovery tools** for specific, recu
 
 | | Purpose |
 |---|---|
-| [![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML) | Page structure, 4 standalone routes |
-| [![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS) | Modular stylesheets, custom properties, responsive breakpoints |
-| [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) | Fetch-based API calls, DOM rendering, no framework |
-| [![Jikan API](https://img.shields.io/badge/Jikan%20API%20v4-2E51A2?style=flat-square)](https://jikan.moe) | Live anime data — scores, posters, genres, airing dates |
-| [![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org) | One-time filler data scraper (`scraper.py`) |
-| [![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com) | Static hosting, zero-config deploy |
-| Bebas Neue · Rajdhani · Space Mono | Display, body, and monospace fonts via Google Fonts |
+| HTML5 | Page structure, 4 standalone routes |
+| CSS3 | Modular stylesheets, custom properties, responsive breakpoints |
+| JavaScript ES6 | Fetch-based API calls, DOM rendering, no framework |
+| Node.js + Express | Secure Groq API proxy |
+| Jikan API v4 | Live anime data — scores, posters, genres, airing dates |
+| Groq / LLaMA 3.1 | AI filler lookup fallback (server-side only) |
+| Python | One-time filler data scraper (`scraper.py`) |
+| Vercel | Static frontend hosting |
+| Render | Backend hosting |
 
 ---
 
@@ -105,32 +100,37 @@ The gap AniMatch fills: **fast, opinionated discovery tools** for specific, recu
 
 ```
 animatch/
-├── index.html              # Home — mood search, Anime of the Day, top 5
-├── filler.html               # Filler Checker
-├── yearwise.html               # Year-Wise Rankings
-├── genres.html                   # Genre Mixer
+├── index.html
+├── filler.html
+├── yearwise.html
+├── genres.html
 │
 ├── css/
-│   ├── style.css        → entry point, imports everything below
-│   ├── base.css          → resets, CSS variables, global type
-│   ├── nav.css            → navbar
-│   ├── home.css            → homepage styles
-│   ├── filler.css           → filler checker styles
-│   ├── yearwise.css          → year rankings styles
-│   ├── genres.css             → genre mixer styles
-│   └── mobile.css              → responsive breakpoints
+│   ├── style.css        → entry point
+│   ├── base.css, nav.css, home.css
+│   ├── filler.css, yearwise.css, genres.css
+│   └── mobile.css
 │
 ├── js/
-│   ├── app.js          → homepage logic (search, mood mapping, AOTD)
-│   ├── filler.js         → filler checker logic
-│   ├── yearwise.js        → year-wise ranking logic
-│   └── genres.js           → genre mixer logic
+│   ├── app.js           → mood search, AOTD
+│   ├── filler.js        → local DB → AI backend fallback
+│   ├── yearwise.js
+│   ├── genres.js
+│   └── easter-egg.js    → Konami code
 │
 ├── data/
 │   └── fillers.json     → scraped filler dataset (20 series)
 │
-├── assets/                  # screenshots, logo
-├── scraper.py                 # one-time filler.json scraper (already run)
+├── backend/
+│   ├── server.js        → Express app, CORS allowlist, global rate limit
+│   ├── routes/
+│   │   └── filler.js    → /api/filler-check, sanitization, validation, Groq proxy
+│   ├── .env             → GROQ_API_KEY, PORT (never commit this)
+│   ├── .env.example
+│   └── package.json
+│
+├── assets/
+├── scraper.py
 └── README.md
 ```
 
@@ -138,55 +138,72 @@ animatch/
 
 ## Quick Start
 
-**Prerequisites:** A web browser. That's the entire list.
-
-### 1. Clone
+### Frontend
 
 ```bash
 git clone https://github.com/aruu28249-boop/animatch.git
 cd animatch
 ```
 
-### 2. Run
-
-Open `index.html` directly in your browser — or, for a local dev server:
+Open `index.html` in your browser, or:
 
 ```bash
 npx serve .
 ```
 
-No `npm install`, no `.env`, no API key. Jikan is a public, unauthenticated API.
+No `npm install`, no `.env`, no API key needed for the frontend.
 
----
+### Backend
 
-## Data Sources
-
-| What | Source | Method |
-|---|---|---|
-| Anime info, scores, posters, airing dates | [Jikan API v4](https://jikan.moe) | Live REST calls, no key required |
-| Filler episode breakdown | [animefillerlist.com](https://www.animefillerlist.com/) | Scraped once via `scraper.py`, cached in `data/fillers.json` |
-
-> Jikan enforces a public rate limit (3 req/sec, 60 req/min). Comfortable for normal traffic — worth knowing if this gets a sudden spike.
-
----
-
-## Deploy to Vercel
-
-AniMatch is a static site — Vercel deploys it in one step with zero configuration.
-
-### 1. Push to GitHub
+Required only for AI filler lookups on anime not in `data/fillers.json`.
 
 ```bash
-git push origin main
+cd backend
+npm install
 ```
 
-### 2. Connect to Vercel
+Create `.env` (see `.env.example`):
 
-1. Go to [vercel.com](https://vercel.com) → **Add New** → **Project** → import your repo
-2. No build command needed — Vercel serves the static files as-is
-3. Click **Deploy** — live in under a minute
+```
+GROQ_API_KEY=your_groq_api_key_here
+PORT=5000
+```
 
-> Every subsequent `git push` auto-redeploys. No environment variables required.
+```bash
+npm run dev    # development
+npm start      # production
+```
+
+> Get a free Groq API key at [console.groq.com](https://console.groq.com)
+
+---
+
+## Security
+
+| Layer | What it does |
+|---|---|
+| **CORS allowlist** | Only `animatch-hazel.vercel.app` and local dev origins permitted. All others get 403. |
+| **Global rate limit** | 60 requests per IP per 15 minutes across all routes. |
+| **Route rate limit** | 10 requests per IP per minute on `/api/filler-check`. |
+| **Input sanitization** | Strips all chars outside `[a-zA-Z0-9 \-:.''()!?]`, hard cap at 100 chars. |
+| **Input validation** | Rejects empty, too-short, or symbol-only inputs with a 400 before hitting Groq. |
+
+`GROQ_API_KEY` is server-side only. `.env` is gitignored.
+
+---
+
+## Deploy
+
+### Frontend — Vercel
+
+Push to GitHub and import the repo on [vercel.com](https://vercel.com). No build command, no env vars. Every `git push` auto-redeploys.
+
+### Backend — Render
+
+1. New Web Service → connect repo → set Root Directory to `backend`
+2. Build Command: `npm install` · Start Command: `npm start`
+3. Add env var: `GROQ_API_KEY`
+4. Update `BACKEND_URL` in `js/filler.js` to your Render URL
 
 ---
 
@@ -194,44 +211,43 @@ git push origin main
 
 ### Shipped
 
-- [x] Mood-based search with keyword-to-genre mapping and title-search fallback
+- [x] Mood-based search with keyword-to-genre mapping
 - [x] Daily deterministic Anime of the Day
-- [x] Filler Checker with episode-range grouping and skip advice
+- [x] Filler Checker — local DB + AI backend fallback
 - [x] Genre Mixer with two-genre intersection and 10 legendary combo presets
-- [x] Year-Wise Rankings (1990–2026) with podium + full top 10, live-airing support
-- [x] Fully modular CSS architecture (8 files, single import entry point)
+- [x] Year-Wise Rankings (1990–2026), live-airing support
+- [x] Secure Express backend — CORS, rate limiting, sanitization & validation
 - [x] Full mobile responsiveness across all 4 pages
-- [x] Scrolling live ticker, staggered chaotic card grid, dark theme
+- [x] Konami code easter egg
 
-### In Progress / Near-term
+### In Progress
 
 - [ ] Improve mood → genre keyword matching accuracy
-- [ ] Add loading skeletons instead of plain "loading" text
-- [ ] Cache recent Jikan responses client-side to reduce repeat calls
+- [ ] Loading skeletons
+- [ ] Client-side Jikan response caching
 
 ### Future
 
 - [ ] AI-assisted recommendation engine
-- [ ] Trailer integration on anime detail hover
-- [ ] User profiles and watch history (would require backend)
-- [ ] "Hidden gems" discovery mode — surface low-popularity, high-score anime
-- [ ] Explainable recommendations — show *why* a result was suggested
-- [ ] Voice-based search input
+- [ ] Trailer integration on hover
+- [ ] Hidden gems discovery mode
+- [ ] Voice-based search
 
 ---
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT — see [LICENSE](LICENSE).
 
 ---
 
 ## Acknowledgements
 
-- Anime data from [Jikan API v4](https://jikan.moe) — unofficial MyAnimeList REST API
-- Filler episode data sourced from [animefillerlist.com](https://www.animefillerlist.com/)
-- Fonts: [Bebas Neue](https://fonts.google.com/specimen/Bebas+Neue), [Rajdhani](https://fonts.google.com/specimen/Rajdhani), [Space Mono](https://fonts.google.com/specimen/Space+Mono)
-- Hosted on [Vercel](https://vercel.com)
+- [Jikan API v4](https://jikan.moe) — unofficial MyAnimeList REST API
+- [animefillerlist.com](https://www.animefillerlist.com/) — filler episode data
+- [Groq](https://groq.com) / LLaMA 3.1 — AI filler fallback
+- Fonts: Bebas Neue, Rajdhani, Space Mono via Google Fonts
+- Hosted on [Vercel](https://vercel.com) + [Render](https://render.com)
 
 ---
 
