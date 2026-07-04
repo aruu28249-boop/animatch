@@ -5,6 +5,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import rateLimit from 'express-rate-limit';
 import fillerRoutes from './routes/filler.js';
 
 dotenv.config();
@@ -12,9 +13,42 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// ── MIDDLEWARE ──
-app.use(cors());
+// ── CORS ──
+// Only allow requests from known frontend origins
+const ALLOWED_ORIGINS = [
+  'https://animatch-hazel.vercel.app',
+  'http://localhost:3000',
+  'http://localhost:5500',
+  'http://127.0.0.1:5500',
+];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (e.g. curl, Postman in dev) only in development
+    if (!origin && process.env.NODE_ENV !== 'production') {
+      return callback(null, true);
+    }
+    if (ALLOWED_ORIGINS.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS: Origin "${origin}" is not allowed`));
+  },
+  methods: ['GET'],
+  allowedHeaders: ['Content-Type'],
+}));
+
 app.use(express.json());
+
+// ── GLOBAL RATE LIMIT ──
+// 60 requests per IP per 15 minutes across all routes
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests — please slow down and try again later.' },
+});
+app.use(globalLimiter);
 
 // ── HEALTH CHECK ──
 app.get('/', (req, res) => {
@@ -35,6 +69,9 @@ app.use((req, res) => {
 
 // ── GLOBAL ERROR HANDLER ──
 app.use((err, req, res, next) => {
+  if (err.message && err.message.startsWith('CORS:')) {
+    return res.status(403).json({ error: err.message });
+  }
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
