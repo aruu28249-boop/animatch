@@ -248,13 +248,12 @@ function groupRanges(eps) {
   return ranges;
 }
 
-// ── FETCH POSTER FROM JIKAN ──
+// ── FETCH POSTER (AniAPI) ──
 async function fetchAnimePoster(title) {
   try {
-    const res  = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(title)}&limit=1`);
-    const data = await res.json();
-    if (data.data && data.data.length > 0) {
-      document.getElementById('filler-poster').src = data.data[0].images.jpg.image_url;
+    const posterUrl = await AniAPI.fetchPoster(title);
+    if (posterUrl) {
+      document.getElementById('filler-poster').src = posterUrl;
     }
   } catch (err) {
     console.error('Poster fetch failed:', err);

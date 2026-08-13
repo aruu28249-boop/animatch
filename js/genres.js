@@ -199,12 +199,7 @@ async function fetchAndRender(isFirstPage) {
   const g2Name = GENRES.find(g => g.id === selectedG2)?.name || '';
 
   try {
-    const url = `https://api.jikan.moe/v4/anime?genres=${selectedG1},${selectedG2}&order_by=score&sort=desc&limit=20&page=${currentPage}&sfw=true`;
-    const res = await fetch(url);
-
-    if (!res.ok) throw new Error(`API error: ${res.status}`);
-
-    const data = await res.json();
+    const data = await AniAPI.fetchGenreMix(selectedG1, selectedG2, currentPage, 20);
     const results = data.data || [];
     totalResults = data.pagination?.items?.total || results.length;
 

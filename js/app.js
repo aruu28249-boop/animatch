@@ -74,7 +74,7 @@ function selectMood(btn) {
   fetchByMood(mood);
 }
 
-// ── FETCH BY MOOD ── (fixed: uses /anime not /top/anime)
+// ── FETCH BY MOOD ──
 async function fetchByMood(mood) {
   const { genres, label } = moodMap[mood];
   document.getElementById('active-mood-label').textContent = label;
@@ -83,10 +83,8 @@ async function fetchByMood(mood) {
   grid.innerHTML = '<div class="loading">// LOADING...</div>';
 
   try {
-    const genreParam = genres.join(',');
-    const res  = await fetch(`https://api.jikan.moe/v4/anime?genres=${genreParam}&order_by=score&sort=desc&limit=5&sfw=true`);
-    const data = await res.json();
-    renderCards(data.data);
+    const result = await AniAPI.fetchMood(genres, 5);
+    renderCards(result.data);
   } catch (err) {
     grid.innerHTML = '<div class="loading">// FAILED TO LOAD. TRY AGAIN.</div>';
     console.error(err);
@@ -125,9 +123,8 @@ async function fetchByTitle(query) {
   grid.innerHTML = '<div class="loading">// SEARCHING...</div>';
 
   try {
-    const res  = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=5&order_by=score&sort=desc`);
-    const data = await res.json();
-    renderCards(data.data);
+    const result = await AniAPI.fetchSearch(query, 5);
+    renderCards(result.data);
   } catch (err) {
     grid.innerHTML = '<div class="loading">// SEARCH FAILED.</div>';
     console.error(err);

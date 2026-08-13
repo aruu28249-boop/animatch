@@ -34,14 +34,7 @@ async function fetchYearAnime() {
   yearList.innerHTML = '';
 
   try {
-    const endDate = currentYear >= 2025
-      ? new Date().toISOString().split('T')[0]
-      : `${currentYear}-12-31`;
-
-    const res  = await fetch(
-      `https://api.jikan.moe/v4/anime?start_date=${currentYear}-01-01&end_date=${endDate}&order_by=score&sort=desc&limit=10&type=tv&min_score=4`
-    );
-    const data = await res.json();
+    const data = await AniAPI.fetchYear(currentYear, 10);
     const list = data.data;
 
     if (!list || list.length === 0) {
