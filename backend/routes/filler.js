@@ -72,49 +72,54 @@ Rules:
 - Return ONLY the JSON object. No other text. Do not truncate.
 `.trim();
 
-  try {
-    const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: 'llama-3.1-8b-instant',
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.2,
-        max_tokens: 1024,
-      }),
-    });
+  const candidateModels = ['groq/compound-mini', 'groq/compound'];
+  let parsed = null;
 
-    if (!groqResponse.ok) {
-      const errText = await groqResponse.text();
-      console.error('Groq API error:', errText);
-      return res.status(502).json({ error: 'AI service error' });
-    }
-
-    const data = await groqResponse.json();
-    const rawText = data.choices?.[0]?.message?.content || '';
-    const cleaned = rawText.replace(/```json|```/g, '').trim();
-
-    let parsed;
+  for (const model of candidateModels) {
     try {
-      parsed = JSON.parse(cleaned);
-    } catch (parseErr) {
-      console.error('Failed to parse AI response:', cleaned);
-      return res.status(502).json({ error: 'AI returned invalid data' });
+      const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${GROQ_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.1,
+          max_tokens: 1500,
+          response_format: { type: 'json_object' },
+        }),
+      });
+
+      if (!groqResponse.ok) {
+        const errText = await groqResponse.text();
+        console.error(`Groq API error with model ${model}:`, errText);
+        continue;
+      }
+
+      const data = await groqResponse.json();
+      const rawText = data.choices?.[0]?.message?.content || '';
+      const cleaned = rawText.replace(/```json|```/g, '').trim();
+
+      try {
+        parsed = JSON.parse(cleaned);
+        if (typeof parsed.totalEpisodes === 'number') {
+          break;
+        }
+      } catch (parseErr) {
+        console.error(`Failed to parse AI response for model ${model}:`, cleaned);
+      }
+    } catch (err) {
+      console.error(`Filler check call error for model ${model}:`, err);
     }
-
-    if (typeof parsed.totalEpisodes !== 'number') {
-      return res.status(502).json({ error: 'AI response missing required fields' });
-    }
-
-    return res.status(200).json({ source: 'ai', data: parsed });
-
-  } catch (err) {
-    console.error('Filler check error:', err);
-    return res.status(500).json({ error: 'Internal server error' });
   }
+
+  if (!parsed || typeof parsed.totalEpisodes !== 'number') {
+    return res.status(502).json({ error: 'AI service returned invalid or unavailable data' });
+  }
+
+  return res.status(200).json({ source: 'ai', data: parsed });
 });
 
 export default router;

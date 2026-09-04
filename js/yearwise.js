@@ -30,7 +30,7 @@ async function fetchYearAnime() {
   const podium   = document.getElementById('podium');
   const yearList = document.getElementById('year-list');
 
-  podium.innerHTML   = '<div class="year-loading">// LOADING...</div>';
+  renderSkeletonCards('podium', 3);
   yearList.innerHTML = '';
 
   try {
@@ -64,6 +64,8 @@ function renderPodium(top3) {
     const rank = ranks[i];
     const card = document.createElement('div');
     card.className = `podium-card rank-${rank}`;
+    card.style.cursor = 'pointer';
+    card.onclick = () => openAnimeModal(anime);
     card.innerHTML = `
       <img src="${anime.images.jpg.image_url}" alt="${anime.title}">
       <div class="podium-rank">${rank}</div>
@@ -85,6 +87,8 @@ function renderList(animeList) {
   animeList.forEach((anime, i) => {
     const item = document.createElement('div');
     item.className = 'year-list-item';
+    item.style.cursor = 'pointer';
+    item.onclick = () => openAnimeModal(anime);
     item.innerHTML = `
       <div class="list-rank">${i + 4}</div>
       <img src="${anime.images.jpg.image_url}" alt="${anime.title}">

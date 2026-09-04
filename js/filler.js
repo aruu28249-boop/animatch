@@ -1,5 +1,6 @@
 // ── CONFIG ──
-const BACKEND_URL = 'https://animatch-backend-645v.onrender.com';
+const PROD_BACKEND  = 'https://animatch-backend-645v.onrender.com';
+const LOCAL_BACKEND = 'http://localhost:5000';
 
 // ── LOAD FILLER DATA (fallback) ──
 let fillerDB = {};
@@ -48,17 +49,24 @@ async function checkFiller() {
   showLoading(raw);
 
   // ── STEP 1: Try local fillers.json first (instant) ──
-  const slug = raw.toLowerCase().replace(/\s+/g, '-');
+  const cleanRaw = raw.replace(/[^a-zA-Z0-9\s]/g, '').trim().toLowerCase();
+  const slug = cleanRaw.replace(/\s+/g, '-');
+  const rawLower = raw.toLowerCase();
   let matchData = null;
 
   if (fillerDB[slug]) {
     matchData = normalizeLocal(fillerDB[slug]);
   } else {
     for (const [key, data] of Object.entries(fillerDB)) {
+      const dataTitleClean = (data.title || '').replace(/[^a-zA-Z0-9\s]/g, '').trim().toLowerCase();
       if (
+        key === slug ||
         key.includes(slug) ||
-        slug.includes(key) ||
-        data.title.toLowerCase().includes(raw.toLowerCase())
+        (slug.length >= 3 && slug.includes(key)) ||
+        data.title.toLowerCase().includes(rawLower) ||
+        rawLower.includes(data.title.toLowerCase()) ||
+        dataTitleClean.includes(cleanRaw) ||
+        cleanRaw.includes(dataTitleClean)
       ) {
         matchData = normalizeLocal(data);
         break;
@@ -73,19 +81,25 @@ async function checkFiller() {
   }
 
   // ── STEP 2: Local not found — try AI backend ──
-  try {
-    const res = await fetch(`${BACKEND_URL}/api/filler-check?anime=${encodeURIComponent(raw)}`);
-    if (!res.ok) throw new Error('Backend error');
-    const json = await res.json();
+  const isLocalHost = typeof window !== 'undefined' && 
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const endpoints = isLocalHost ? [LOCAL_BACKEND, PROD_BACKEND] : [PROD_BACKEND];
 
-    if (json.data) {
-      const aiData = normalizeAI(json.data);
-      showFillerResults(aiData);
-      fetchAnimePoster(aiData.title);
-      return;
+  for (const base of endpoints) {
+    try {
+      const res = await fetch(`${base}/api/filler-check?anime=${encodeURIComponent(raw)}`);
+      if (!res.ok) continue;
+      const json = await res.json();
+
+      if (json.data) {
+        const aiData = normalizeAI(json.data);
+        showFillerResults(aiData);
+        fetchAnimePoster(aiData.title);
+        return;
+      }
+    } catch (err) {
+      console.warn(`Backend at ${base} failed:`, err);
     }
-  } catch (err) {
-    console.error('AI backend failed:', err);
   }
 
   // ── STEP 3: Both failed — show not found ──
@@ -248,12 +262,27 @@ function groupRanges(eps) {
   return ranges;
 }
 
-// ── FETCH POSTER (AniAPI) ──
+// ── FETCH POSTER & DETAILS (AniAPI) ──
+let currentFillerAnime = null;
 async function fetchAnimePoster(title) {
   try {
-    const posterUrl = await AniAPI.fetchPoster(title);
-    if (posterUrl) {
-      document.getElementById('filler-poster').src = posterUrl;
+    const res = await AniAPI.fetchSearch(title, 1);
+    if (res.data && res.data.length > 0) {
+      currentFillerAnime = res.data[0];
+      const posterUrl = currentFillerAnime.images?.jpg?.image_url;
+      const posterEl = document.getElementById('filler-poster');
+      if (posterUrl && posterEl) {
+        posterEl.src = posterUrl;
+        posterEl.style.cursor = 'pointer';
+        posterEl.title = 'Click to view details & trailer';
+        posterEl.onclick = () => openAnimeModal(currentFillerAnime);
+      }
+      const titleEl = document.getElementById('filler-title');
+      if (titleEl) {
+        titleEl.style.cursor = 'pointer';
+        titleEl.title = 'Click to view details & trailer';
+        titleEl.onclick = () => openAnimeModal(currentFillerAnime);
+      }
     }
   } catch (err) {
     console.error('Poster fetch failed:', err);

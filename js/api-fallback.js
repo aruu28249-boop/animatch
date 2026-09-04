@@ -59,6 +59,16 @@ const AniAPI = (function () {
     const poster = media.coverImage?.extraLarge || media.coverImage?.large || media.coverImage?.medium || '';
     const year = media.seasonYear || (media.startDate?.year) || null;
 
+    // Clean synopsis
+    const rawDesc = media.description || 'No synopsis available.';
+    const synopsis = rawDesc.replace(/<[^>]*>?/gm, '').trim();
+
+    // Trailer URL
+    const trailerUrl = media.trailer?.site === 'youtube' && media.trailer?.id
+      ? `https://www.youtube-nocookie.com/embed/${media.trailer.id}`
+      : null;
+
+    const studio = media.studios?.nodes?.[0]?.name || null;
     const genres = (media.genres || []).map(g => ({ name: g }));
 
     return {
@@ -70,6 +80,11 @@ const AniAPI = (function () {
       score: score ? parseFloat(score) : null,
       episodes: media.episodes || null,
       type: media.format || 'TV',
+      status: media.status || 'Finished',
+      synopsis: synopsis,
+      trailer_url: trailerUrl,
+      studio: studio,
+      banner_image: media.bannerImage || null,
       images: {
         jpg: {
           image_url: poster,
@@ -89,6 +104,24 @@ const AniAPI = (function () {
   }
 
   /**
+   * Helper to normalize Jikan anime object
+   */
+  function normalizeJikan(anime) {
+    if (!anime) return null;
+    const trailerUrl = anime.trailer?.embed_url ||
+      (anime.trailer?.youtube_id ? `https://www.youtube-nocookie.com/embed/${anime.trailer.youtube_id}` : null);
+    
+    return {
+      ...anime,
+      synopsis: anime.synopsis || 'No synopsis available.',
+      trailer_url: trailerUrl,
+      status: anime.status || 'Finished',
+      studio: anime.studios?.[0]?.name || null,
+      banner_image: null
+    };
+  }
+
+  /**
    * AniList GraphQL Query Executor
    */
   async function queryAniList(variables) {
@@ -100,12 +133,17 @@ const AniAPI = (function () {
             id
             title { english romaji userPreferred }
             coverImage { extraLarge large medium }
+            bannerImage
             averageScore
             episodes
             genres
             seasonYear
             startDate { year }
             format
+            status
+            description
+            trailer { id site }
+            studios(isMain: true) { nodes { name } }
             siteUrl
           }
         }
@@ -137,67 +175,117 @@ const AniAPI = (function () {
     };
   }
 
+  // Cache storage
+  const memCache = new Map();
+  const CACHE_TTL_MS = 30 * 60 * 1000;
+
+  function getFromCache(key) {
+    if (memCache.has(key)) return memCache.get(key);
+    try {
+      const item = sessionStorage.getItem('animatch_' + key);
+      if (item) {
+        const parsed = JSON.parse(item);
+        if (Date.now() - parsed.ts < CACHE_TTL_MS) {
+          memCache.set(key, parsed.data);
+          return parsed.data;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function saveToCache(key, data) {
+    if (!data) return;
+    memCache.set(key, data);
+    try {
+      sessionStorage.setItem('animatch_' + key, JSON.stringify({ ts: Date.now(), data }));
+    } catch (e) {}
+  }
+
   return {
     /**
      * 1. Mood / Genre Search
      */
     async fetchMood(genreIds, limit = 5) {
+      const cacheKey = `mood_${Array.isArray(genreIds) ? genreIds.join('_') : genreIds}_${limit}`;
+      const cached = getFromCache(cacheKey);
+      if (cached) return cached;
+
       const genreParam = Array.isArray(genreIds) ? genreIds.join(',') : genreIds;
       const jikanUrl = `${JIKAN_BASE}/anime?genres=${genreParam}&order_by=score&sort=desc&limit=${limit}&sfw=true`;
 
+      let result = null;
       try {
         const res = await fetchWithTimeout(jikanUrl);
         if (res.ok) {
           const json = await res.json();
           if (json.data && json.data.length > 0) {
-            return { data: json.data, source: 'jikan' };
+            result = { data: json.data.map(normalizeJikan), source: 'jikan' };
           }
         }
       } catch (e) {
         console.warn('Jikan fetch Mood failed, falling back to AniList:', e.message || e);
       }
 
-      // AniList Fallback
-      const mainGenreId = Array.isArray(genreIds) ? genreIds[0] : genreIds;
-      const genreName = genreIdToName[mainGenreId] || 'Action';
-      return await queryAniList({ genre: genreName, perPage: limit });
+      if (!result) {
+        const mainGenreId = Array.isArray(genreIds) ? genreIds[0] : genreIds;
+        const genreName = genreIdToName[mainGenreId] || 'Action';
+        result = await queryAniList({ genre: genreName, perPage: limit });
+      }
+
+      saveToCache(cacheKey, result);
+      return result;
     },
 
     /**
      * 2. Free Text Title Search
      */
     async fetchSearch(queryText, limit = 5) {
+      const cacheKey = `search_${queryText.toLowerCase().trim()}_${limit}`;
+      const cached = getFromCache(cacheKey);
+      if (cached) return cached;
+
       const jikanUrl = `${JIKAN_BASE}/anime?q=${encodeURIComponent(queryText)}&limit=${limit}&order_by=score&sort=desc`;
 
+      let result = null;
       try {
         const res = await fetchWithTimeout(jikanUrl);
         if (res.ok) {
           const json = await res.json();
           if (json.data && json.data.length > 0) {
-            return { data: json.data, source: 'jikan' };
+            result = { data: json.data.map(normalizeJikan), source: 'jikan' };
           }
         }
       } catch (e) {
         console.warn('Jikan fetch Search failed, falling back to AniList:', e.message || e);
       }
 
-      // AniList Fallback
-      return await queryAniList({ search: queryText, perPage: limit });
+      if (!result) {
+        result = await queryAniList({ search: queryText, perPage: limit });
+      }
+
+      saveToCache(cacheKey, result);
+      return result;
     },
 
     /**
      * 3. Genre Mixer (2 Genres)
      */
     async fetchGenreMix(g1Id, g2Id, page = 1, limit = 20) {
+      const cacheKey = `genmix_${g1Id}_${g2Id}_p${page}_l${limit}`;
+      const cached = getFromCache(cacheKey);
+      if (cached) return cached;
+
       const jikanUrl = `${JIKAN_BASE}/anime?genres=${g1Id},${g2Id}&order_by=score&sort=desc&limit=${limit}&page=${page}&sfw=true`;
 
+      let result = null;
       try {
         const res = await fetchWithTimeout(jikanUrl);
         if (res.ok) {
           const json = await res.json();
           if (json.data && Array.isArray(json.data)) {
-            return {
-              data: json.data,
+            result = {
+              data: json.data.map(normalizeJikan),
               pagination: json.pagination || { has_next_page: false, items: { total: json.data.length } },
               source: 'jikan'
             };
@@ -207,35 +295,47 @@ const AniAPI = (function () {
         console.warn('Jikan fetch GenreMix failed, falling back to AniList:', e.message || e);
       }
 
-      // AniList Fallback
-      const g1Name = genreIdToName[g1Id];
-      const g2Name = genreIdToName[g2Id];
-      const genreIn = [g1Name, g2Name].filter(Boolean);
+      if (!result) {
+        const g1Name = genreIdToName[g1Id];
+        const g2Name = genreIdToName[g2Id];
+        const genreIn = [g1Name, g2Name].filter(Boolean);
+        result = await queryAniList({ genreIn: genreIn.length > 0 ? genreIn : undefined, page, perPage: limit });
+      }
 
-      return await queryAniList({ genreIn: genreIn.length > 0 ? genreIn : undefined, page, perPage: limit });
+      saveToCache(cacheKey, result);
+      return result;
     },
 
     /**
      * 4. Year-Wise Rankings
      */
     async fetchYear(year, limit = 10) {
+      const cacheKey = `year_${year}_${limit}`;
+      const cached = getFromCache(cacheKey);
+      if (cached) return cached;
+
       const endDate = year >= 2025 ? new Date().toISOString().split('T')[0] : `${year}-12-31`;
       const jikanUrl = `${JIKAN_BASE}/anime?start_date=${year}-01-01&end_date=${endDate}&order_by=score&sort=desc&limit=${limit}&type=tv&min_score=4`;
 
+      let result = null;
       try {
         const res = await fetchWithTimeout(jikanUrl);
         if (res.ok) {
           const json = await res.json();
           if (json.data && json.data.length > 0) {
-            return { data: json.data, source: 'jikan' };
+            result = { data: json.data.map(normalizeJikan), source: 'jikan' };
           }
         }
       } catch (e) {
         console.warn('Jikan fetch Year failed, falling back to AniList:', e.message || e);
       }
 
-      // AniList Fallback
-      return await queryAniList({ seasonYear: year, perPage: limit });
+      if (!result) {
+        result = await queryAniList({ seasonYear: year, perPage: limit });
+      }
+
+      saveToCache(cacheKey, result);
+      return result;
     },
 
     /**

@@ -18,14 +18,15 @@ const PORT = process.env.PORT || 5000;
 const ALLOWED_ORIGINS = [
   'https://animatch-hazel.vercel.app',
   'http://localhost:3000',
+  'http://localhost:5000',
   'http://localhost:5500',
   'http://127.0.0.1:5500',
 ];
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (e.g. curl, Postman in dev) only in development
-    if (!origin && process.env.NODE_ENV !== 'production') {
+    // Allow requests with no origin (curl, server-to-server) or any localhost/127.0.0.1 in development
+    if (!origin || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
       return callback(null, true);
     }
     if (ALLOWED_ORIGINS.includes(origin)) {

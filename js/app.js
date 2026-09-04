@@ -53,13 +53,19 @@ async function loadAnimeOfTheDay() {
 
     const tagsEl = document.getElementById('aotd-tags');
     tagsEl.innerHTML = '';
-    anime.genres.slice(0, 3).forEach(g => {
+    (anime.genres || []).slice(0, 3).forEach(g => {
       const span = document.createElement('span');
       span.className   = 'tag';
       span.textContent = g.name;
       tagsEl.appendChild(span);
     });
 
+    const aotdCard = document.getElementById('aotd');
+    if (aotdCard) {
+      aotdCard.style.cursor = 'pointer';
+      aotdCard.title = 'Click for details & trailer';
+      aotdCard.onclick = () => openAnimeModal(anime);
+    }
   } catch (err) {
     console.error('AOTD error:', err);
   }
@@ -79,14 +85,13 @@ async function fetchByMood(mood) {
   const { genres, label } = moodMap[mood];
   document.getElementById('active-mood-label').textContent = label;
 
-  const grid = document.getElementById('results-grid');
-  grid.innerHTML = '<div class="loading">// LOADING...</div>';
+  renderSkeletonCards('results-grid', 5);
 
   try {
     const result = await AniAPI.fetchMood(genres, 5);
     renderCards(result.data);
   } catch (err) {
-    grid.innerHTML = '<div class="loading">// FAILED TO LOAD. TRY AGAIN.</div>';
+    document.getElementById('results-grid').innerHTML = '<div class="loading">// FAILED TO LOAD. TRY AGAIN.</div>';
     console.error(err);
   }
 }
@@ -119,14 +124,13 @@ function handleSearch() {
 async function fetchByTitle(query) {
   document.getElementById('active-mood-label').textContent = 'SEARCH RESULTS';
 
-  const grid = document.getElementById('results-grid');
-  grid.innerHTML = '<div class="loading">// SEARCHING...</div>';
+  renderSkeletonCards('results-grid', 5);
 
   try {
     const result = await AniAPI.fetchSearch(query, 5);
     renderCards(result.data);
   } catch (err) {
-    grid.innerHTML = '<div class="loading">// SEARCH FAILED.</div>';
+    document.getElementById('results-grid').innerHTML = '<div class="loading">// SEARCH FAILED.</div>';
     console.error(err);
   }
 }
@@ -144,6 +148,8 @@ function renderCards(animeList) {
   animeList.forEach((anime, i) => {
     const card = document.createElement('div');
     card.className = 'card';
+    card.style.cursor = 'pointer';
+    card.onclick = () => openAnimeModal(anime);
     card.innerHTML = `
       <img src="${anime.images.jpg.image_url}" alt="${anime.title}">
       <div class="card-rank">${String(i + 1).padStart(2, '0')}</div>

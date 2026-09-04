@@ -253,8 +253,7 @@ function createCard(anime, rank, g1Name, g2Name) {
   card.className = 'anime-card';
   card.title = anime.title || '';
   card.onclick = () => {
-    const url = anime.url || `https://myanimelist.net/anime/${anime.mal_id}`;
-    window.open(url, '_blank');
+    openAnimeModal(anime);
   };
 
   // Rank badge
@@ -333,7 +332,8 @@ function makePosterPlaceholder(title) {
 // ── STATE HELPERS ──────────────────────────────────────────────────────────
 function showLoading() {
   hideAllStates();
-  document.getElementById('loading-state').classList.add('active');
+  renderSkeletonCards('cards-grid', 8);
+  document.getElementById('results-display').style.display = 'block';
 }
 
 function showWelcome() {
