@@ -25,13 +25,13 @@
 
 ## Preview
 
-![AniMatch Home](assets/homepage.png)
+![AniMatch Home](assets/screenshots/homepage.png)
 *Home — mood selector, Anime of the Day, free-text vibe search, and a scrolling live ticker*
 
-![AniMatch Filler Checker](assets/filler-checker.png)
+![AniMatch Filler Checker](assets/screenshots/filler-checker.png)
 *Filler Checker — total/canon/filler episode breakdown for any series*
 
-![AniMatch Genre Mixer](assets/genre-mixer.png)
+![AniMatch Genre Mixer](assets/screenshots/genre-mixer.png)
 *Genre Mixer — pick two genres, get anime that satisfy both*
 
 ---

@@ -1,9 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
-@import 'base.css';
-@import 'nav.css';
-@import 'home.css';
-@import 'filler.css';
-@import 'yearwise.css';
-@import 'genres.css';
-@import 'mobile.css';
+@import 'base/base.css';
+@import 'base/nav.css';
+@import 'pages/home.css';
+@import 'pages/filler.css';
+@import 'pages/yearwise.css';
+@import 'pages/genres.css';
+@import 'components/mobile.css';
