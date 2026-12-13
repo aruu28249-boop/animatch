@@ -7,10 +7,10 @@
  ██║  ██║██║ ╚████║██║██║ ╚═╝ ██║██║  ██║   ██║   ╚██████╗██║  ██║
  ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝     ╚═╝╚═╝  ╚═╝   ╚═╝    ╚═════╝╚═╝  ╚═╝
                                                                                 
-        PICK A MOOD  ·  MIX A GENRE  ·  SKIP THE FILLER  ·  WATCH SOMETHING
+        PICK A MOOD  ·  MIX A GENRE  ·  SKIP THE FILLER  ·  TRACK YOUR LIST
 ```
 
-> **A dark, chaotic anime discovery engine — mood search, genre mixing, filler detection, and anime detail previews powered by AniList + Groq AI.**
+> **A dark, cyberpunk anime discovery engine — mood & voice vibe search, dual-genre mixing, hidden gems, filler detection, year rankings, and persistent watchlist powered by Jikan + AniList + Groq AI.**
 
 [![Vercel](https://img.shields.io/badge/Deployed-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://animatch-hazel.vercel.app/)
 [![HTML5](https://img.shields.io/badge/HTML-5-E34F26?style=flat-square&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
@@ -26,93 +26,82 @@
 ## Preview
 
 ![AniMatch Home](assets/screenshots/homepage.png)
-*Home — mood selector, Anime of the Day, free-text vibe search, and a scrolling live ticker*
+*Home — discovery modes, 12-mood selector, Anime of the Day, vibe/voice search, and live seasonal ticker*
 
 ![AniMatch Filler Checker](assets/screenshots/filler-checker.png)
-*Filler Checker — total/canon/filler episode breakdown for any series*
+*Filler Checker — total/canon/filler breakdown, visual ratio bar, episode map, and AI fallback*
 
 ![AniMatch Genre Mixer](assets/screenshots/genre-mixer.png)
-*Genre Mixer — pick two genres, get anime that satisfy both*
+*Genre Mixer — pick two genres, sort/filter crossovers, or spin a random mix*
 
 ---
 
 ## What It Does
 
-AniMatch is an anime discovery site built with vanilla HTML, CSS, and JavaScript on the frontend, and a lightweight Node.js/Express backend that securely proxies AI-powered filler lookups via Groq. It exists because finding what to watch is harder than it should be: genre filters don't capture *mood*, long-running shows hide hundreds of filler episodes, and most "recommended for you" engines are a black box.
+AniMatch is a zero-framework anime discovery suite built with vanilla HTML, CSS, and ES6 JavaScript on the frontend, paired with a modular Node.js/Express backend that caches and proxies AI lookups via Groq. It brings together everything needed to pick and track your next show in one fast interface:
 
-AniMatch fixes that with four focused tools — all backed by a **dual-provider API engine** (AniList GraphQL primary + Jikan when available) with automatic silent failover, instant client-side caching, and a **cyberpunk anime detail modal** for every card across all four pages.
+- **Dual-provider API engine** (`js/core/api.js`): Jikan v4 primary with automatic silent failover to AniList GraphQL (including proper `genre_in` vs `tag_in` mapping) and 30-minute `sessionStorage` caching.
+- **Persistent local Watchlist & Command Palette** (`js/core/store.js`, `js/core/ui.js`): accessible from every page without creating an account.
+- **Interactive Anime Detail Modal** (`js/core/modal.js`): trailers, synopses, studios, Watchlist controls, filler deep-links, and Similar Anime recommendations.
 
 ---
 
 ## Features
 
-### Mood-Based Search
+### Discovery Hub & Mood Search (`index.html`)
 
-Type how you feel instead of picking from a genre dropdown — `"sad at 3am"`, `"brain off only fights"`, `"main character energy"`. A keyword-to-mood map translates free text into genre-weighted queries. Results load with glowing skeleton shimmer cards and are cached for 30 minutes so repeat searches are instant. The homepage also surfaces a daily **Anime of the Day**, deterministically picked from the current Top 25, and clickable to open the detail modal.
+- **Discovery Modes**: Switch between **Trending**, **💎 Hidden Gems** (high score, under-watched), **📡 Airing Now**, and **🎲 Roulette** (random top-rated anime picker).
+- **12 Moods + Smart Vibe Search**: Click a mood (`Hype`, `Mind Games`, `Dark`, `Romantic`, `Happy`, `Chill`, `Motivated`, `Sad`, `Sci-Fi`, `Isekai`, `Mystery`, `Music`) or type natural text (`"sad at 3am"`, `"cyberpunk thriller"`, `"cowboy bebop"`). Word-boundary scoring prevents false keyword hits, multi-word vibes can query the backend **AI Vibe Oracle** (`/api/vibe`), and **Voice Search** uses the browser's Web Speech API.
+- **Anime of the Day & Live Ticker**: Daily deterministic pick from the current top 25 (with quick `+ WATCHLIST` toggle) plus a live ticker populated from currently airing releases and recent search history chips.
 
-### Anime Detail Modal
+### Persistent Watchlist & Command Palette (All Pages)
 
-Click **any** anime card on any page — Home, Genre Mixer, Year Rankings, or Filler Checker — to open a full-screen cyberpunk detail overlay showing:
+- **Slide-Over Watchlist Drawer (`★ LIST`)**: Track titles under `Watching`, `Plan to Watch`, `Completed`, or `Dropped`, increment/decrement episode progress (auto-updating status on completion), view watch stats, and **Export / Import JSON** backups (`localStorage`).
+- **Command Palette (`Ctrl+K` or `/`)**: Jump across pages, trigger discovery modes, open your watchlist, or search/filler-check any title directly from the keyboard.
 
-- **Cover poster, score badge, episode count, format, and airing status**
-- **Animation studio and release year**
-- **Embedded YouTube trailer** (privacy-enhanced player, auto-stops on close)
-- **Full synopsis** with custom scrollbar
-- **Genre chips** and a direct link to the anime's AniList / MyAnimeList page
+### Anime Detail Modal (All Pages)
 
-Dismiss with the `✕` button, clicking the backdrop, or pressing `Esc`.
+Click any card, podium item, or Anime of the Day across any page to open the cyberpunk detail overlay:
 
-### Filler Checker
+- Cover poster, banner strip, score, episode count, format, airing status, studio, duration, and release year
+- Embedded privacy-enhanced YouTube trailer (auto-stops on close)
+- Full synopsis, genre chips, and external AniList / MyAnimeList link
+- Inline **Watchlist status & episode progress controls**
+- **Check Filler Guide →** deep-link straight into `filler.html?anime=...`
+- **Similar Anime** strip powered by AniList / Jikan recommendations
 
-Search any series and get a full breakdown: total episodes, canon count, filler count, filler percentage, episode ranges, and an AI-generated skip recommendation. The lookup uses a three-step fallback:
+### Filler Checker (`filler.html`)
 
-1. **Local DB** (`data/fillers.json`, 26 pre-scraped series) — instant, zero network call
-2. **AI backend** (Groq `compound-mini` → `compound` fallback via Express) — covers anything not in the local DB
-3. **Not found** — graceful error if both sources miss
+Search any series for total episodes, canon/mixed/filler counts, filler percentage, grouped episode ranges, and skip advice:
 
-Fuzzy matching handles typos, punctuation (`!!`, `:`, `-`), and alternate spellings — `"Haikyu!!"`, `"haikyu"`, and `"Haikyuu"` all resolve to the same entry. The anime poster and title are clickable to open the detail modal.
+1. **Local DB** (`data/fillers.json`, 26 pre-scraped series) — instant zero-network lookup with a browseable directory and live autocomplete dropdown.
+2. **Smart Fuzzy + Alias Matching** — handles typos (`"narutto"`, `"blech"`), punctuation (`"Haikyu!!"`), and common abbreviations (`aot`, `jjk`, `op`, `fmab`, `hxh`, `mha`, `dbz`, `csm`, `sao`).
+3. **Visual Ratio Bar, Episode Map & Export** — color-coded Canon/Mixed/Filler progress bar, toggleable **Episode Map** grid alongside grouped ranges, and one-click **Copy Skip List**.
+4. **AI Backend Fallback** — Groq `compound-mini` → `compound` with server-side caching for anything outside the local dataset.
 
-### Genre Mixer
+### Genre Mixer (`genres.html`)
 
-Select a primary and secondary genre from two independent panels. Results are sorted by score, paginated, and cached client-side. Ten "legendary combo" presets (Dark Fantasy, Space Horror, Mecha War, and more) run instantly. All cards open the detail modal on click.
+- Pick primary and secondary genres across 20 genres/tags or launch one of **10 Legendary Combos** (or **🎲 RANDOM** for a surprise crossover).
+- Sort by **Top Score**, **Most Popular**, or **Newest**, filter by **All / TV / Movie**, paginate with **Load More**, and share mixes via `?g1=&g2=` URL parameters.
 
-### Year-Wise Rankings
+### Year-Wise Rankings (`yearwise.html`)
 
-Step through any year from 1990 to 2026 with arrow navigation. Each year renders a gold/silver/bronze podium for the top 3, followed by a ranked top 10 list — all with posters, scores, and genres. Podium and list items are clickable to open the detail modal. For 2025–2026, currently airing anime are included live.
-
----
-
-## Why AniMatch?
-
-| Feature | AniMatch | MyAnimeList | AniList | Anime-Planet |
-|---|:---:|:---:|:---:|:---:|
-| Runs with zero sign-up | ✅ | ❌ | ❌ | ❌ |
-| Mood-based natural language search | ✅ | ❌ | ❌ | ❌ |
-| Dedicated filler episode breakdown | ✅ | ❌ | ❌ | ❌ |
-| Interactive anime detail modal + trailer | ✅ | ❌ | ❌ | ❌ |
-| Two-genre intersection mixer | ✅ | ❌ Single genre only | ❌ Single genre only | ❌ Single genre only |
-| Year-wise podium rankings | ✅ | ⚠️ Buried in filters | ⚠️ Buried in filters | ❌ |
-| Client-side 30-min response cache | ✅ | ❌ | ❌ | ❌ |
-| Dual API provider (AniList + Jikan) | ✅ | ❌ | ❌ | ❌ |
-| Free & open source | ✅ | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary |
+- Explore top anime from **1980 to 2026** using arrow buttons, the year range slider, keyboard `←`/`→` arrows, or quick-jump decade pills.
+- Filter by **Format** (`TV`, `Movies`, `All`) and **Season** (`Winter`, `Spring`, `Summer`, `Fall`), view the gold/silver/bronze Top 3 podium + Top 10 list, and open any entry in the detail modal.
 
 ---
 
 ## Tech Stack
 
-| | Purpose |
+| Layer | Technology |
 |---|---|
-| HTML5 | Page structure, 4 standalone routes |
-| CSS3 | Modular stylesheets, custom properties, responsive breakpoints, modal & skeleton animations |
-| JavaScript ES6 | Fetch-based API calls, DOM rendering, no framework |
-| Node.js + Express | Secure Groq API proxy |
-| **AniList GraphQL** | Primary anime data source — scores, posters, trailers, synopses, studios, genres |
-| **Jikan API v4** | Secondary anime data source (automatic fallback when unavailable) |
-| **Groq compound-mini / compound** | AI filler lookup fallback (server-side only, auto model fallback) |
-| **sessionStorage Cache** | 30-minute client-side TTL cache for instant repeated queries |
-| Python | One-time filler data scraper (`scraper.py`) |
-| Vercel | Static frontend hosting |
-| Render | Backend hosting |
+| Frontend | Vanilla HTML5, CSS3 (modular tokens & components), ES6 JavaScript |
+| Anime Data | **Jikan API v4** primary + **AniList GraphQL** automatic failover |
+| Client Persistence | `sessionStorage` (30-min API cache with quota eviction) + `localStorage` (Watchlist & history) |
+| Backend | **Node.js 18+ / Express** (`backend/app.js`, `backend/server.js`) |
+| AI Engine | **Groq** (`groq/compound-mini` → `groq/compound`) with TTL/LRU server cache |
+| Testing | Built-in Node.js test runner (`node --test`) across backend, frontend logic, and DOM/E2E tests |
+| Hosting | Vercel (static frontend) + Render (Express backend) |
 
 ---
 
@@ -120,134 +109,143 @@ Step through any year from 1990 to 2026 with arrow navigation. Each year renders
 
 ```
 animatch/
-├── index.html
-├── filler.html
-├── yearwise.html
-├── genres.html
-│
-├── css/
-│   ├── style.css        → entry point
-│   ├── base.css, nav.css, home.css
-│   ├── filler.css, yearwise.css, genres.css
-│   ├── modal.css        → anime detail modal + skeleton shimmer animations
-│   └── mobile.css
-│
-├── js/
-│   ├── api-fallback.js  → dual-provider engine (AniList primary, Jikan fallback, 30-min cache)
-│   ├── modal.js         → openAnimeModal() / closeAnimeModal() — shared across all pages
-│   ├── app.js           → mood search, Anime of the Day, skeleton cards
-│   ├── filler.js        → local DB → AI backend fallback, fuzzy matching
-│   ├── yearwise.js      → year rankings, podium + list with modal support
-│   ├── genres.js        → genre mixer, legendary presets
-│   └── easter-egg.js    → Konami code
-│
-├── data/
-│   └── fillers.json     → pre-scraped filler dataset (26 series)
-│
-├── backend/
-│   ├── server.js        → Express app, CORS allowlist, global rate limit
-│   ├── routes/
-│   │   └── filler.js    → /api/filler-check, model fallback, sanitization, Groq proxy
-│   ├── .env             → GROQ_API_KEY, PORT (never commit this)
-│   ├── .env.example
-│   └── package.json
+├── index.html                  # Home — Discovery modes, Moods, Vibe/Voice search
+├── filler.html                 # Filler Checker — Local DB + AI fallback + Episode Map
+├── genres.html                 # Genre Mixer — Dual-genre crossovers + Sort/Format filters
+├── yearwise.html               # Year Rankings — 1980–2026 podium & seasonal filters
+├── manifest.webmanifest        # PWA web app manifest
+├── package.json                # Root dev server & test scripts
 │
 ├── assets/
-├── scraper.py
-└── README.md
+│   ├── favicon.svg
+│   ├── logo.png
+│   └── screenshots/
+│
+├── css/
+│   ├── style.css               # Master stylesheet entry point
+│   ├── base/                   # base.css, nav.css
+│   ├── pages/                  # home.css, filler.css, genres.css, yearwise.css
+│   └── components/             # modal.css, ui.css, mobile.css
+│
+├── js/
+│   ├── core/
+│   │   ├── api.js              # Dual-provider engine (Jikan + AniList) + cache
+│   │   ├── store.js            # Persistent Watchlist, progress & history (localStorage)
+│   │   ├── ui.js               # Watchlist drawer, Command Palette (Ctrl+K), toasts, cards
+│   │   └── modal.js            # Shared detail modal, trailer, watchlist & similar anime
+│   ├── pages/
+│   │   ├── app.js              # Home logic
+│   │   ├── filler.js           # Filler fuzzy/alias matcher, ratio bar, episode map
+│   │   ├── genres.js           # Genre Mixer logic
+│   │   └── yearwise.js         # Year Rankings logic
+│   └── utils/
+│       └── easter-egg.js       # Konami code easter egg
+│
+├── data/
+│   └── fillers.json            # Pre-scraped filler dataset (26 series)
+│
+├── backend/
+│   ├── app.js                  # Express app factory (CORS, headers, rate limits, routes)
+│   ├── server.js               # HTTP server entry point
+│   ├── routes/
+│   │   ├── filler.js           # GET /api/filler-check
+│   │   └── ai.js               # GET /api/health, /api/vibe, /api/recommend
+│   ├── utils/
+│   │   ├── cache.js            # In-memory TTL + LRU cache
+│   │   ├── groqClient.js       # Groq API client with timeout & model failover
+│   │   └── validators.js       # Input sanitization, validation & payload normalization
+│   ├── .env.example
+│   ├── README.md
+│   └── package.json
+│
+├── scripts/
+│   ├── dev-server.mjs          # Zero-dependency static dev server (http://127.0.0.1:4173)
+│   └── scraper.py              # One-time filler data scraper
+│
+└── tests/
+    ├── backend.test.mjs        # Cache, validators, CORS, and Express route tests
+    ├── frontend.test.mjs       # Schema, HTML refs, AniAPI, AniStore, filler & mood tests
+    └── ui_e2e.test.mjs         # API failover, modal, watchlist drawer & palette DOM tests
 ```
 
 ---
 
 ## Quick Start
 
-### Frontend
+### 1. Run Frontend Locally
 
 ```bash
 git clone https://github.com/aruu28249-boop/animatch.git
 cd animatch
+npm start
 ```
 
-Open `index.html` in your browser, or:
+Open `http://127.0.0.1:4173/index.html` in your browser. Mood search, Hidden Gems, Genre Mixer, Year Rankings, Watchlist, and the 26-series local Filler DB all work without the backend.
 
-```bash
-npx serve .
-```
-
-No `npm install`, no `.env`, no API key needed for the frontend. Anime search, genre mixing, and year rankings all work without the backend — powered by AniList GraphQL.
-
-### Backend
-
-Required only for AI filler lookups on anime not in `data/fillers.json`.
+### 2. Run Backend (Optional — required for AI filler/vibe/recommend endpoints)
 
 ```bash
 cd backend
 npm install
 ```
 
-Create `.env` (see `.env.example`):
+Create `backend/.env` (see `backend/.env.example`):
 
-```
+```env
 GROQ_API_KEY=your_groq_api_key_here
 PORT=5000
 ```
 
 ```bash
-npm run dev    # development
+npm run dev    # development (watch mode)
 npm start      # production
 ```
 
 > Get a free Groq API key at [console.groq.com](https://console.groq.com)
 
----
+### 3. Run Automated Tests
 
-## How the API Layer Works
+From the repository root:
 
-All anime data is fetched via `js/api-fallback.js` — a self-contained dual-provider engine:
-
-```
-Request (mood / search / genre / year)
-       │
-       ├─ 1. Check sessionStorage cache (30-min TTL) ──► instant return if HIT
-       │
-       ├─ 2. Try Jikan API v4 (fast, MAL-backed)
-       │        └─ 504 / timeout → silently skip
-       │
-       └─ 3. Fall back to AniList GraphQL
-                └─ Normalise response to Jikan schema
-                └─ Save to cache → return to caller
+```bash
+npm test
 ```
 
-Every result is normalised to the same object shape — all page scripts consume identical data regardless of which provider responded.
+Run backend tests alone:
+
+```bash
+npm run test:backend
+```
 
 ---
 
-## Security
+## Backend API & Security
 
-| Layer | What it does |
+| Endpoint | Description |
 |---|---|
-| **CORS allowlist** | Only `animatch-hazel.vercel.app` and `localhost/*` dev origins permitted. All others get 403. |
-| **Global rate limit** | 60 requests per IP per 15 minutes across all routes. |
-| **Route rate limit** | 10 requests per IP per minute on `/api/filler-check`. |
-| **Input sanitization** | Strips all chars outside `[a-zA-Z0-9 \-:.''()!?]`, hard cap at 100 chars. |
-| **Input validation** | Rejects empty, too-short, or symbol-only inputs with a 400 before hitting Groq. |
+| `GET /` | Service metadata & endpoint directory |
+| `GET /api/health` | Status, uptime, AI configuration status, and cache stats |
+| `GET /api/filler-check?anime=NAME` | Cached AI filler episode breakdown (Groq `compound-mini` → `compound`) |
+| `GET /api/vibe?q=DESCRIPTION` | Natural-language Vibe Oracle recommendations & genres |
+| `GET /api/recommend?anime=NAME` | Similar anime recommendations with reasons |
 
-`GROQ_API_KEY` is server-side only. `.env` is gitignored.
+Security layers in `backend/app.js` and `backend/utils/validators.js`:
+- **CORS allowlist**: `animatch-hazel.vercel.app` and `localhost` / `127.0.0.1` origins only (`403` otherwise).
+- **Rate limiting**: `120` requests / 15 min global; `15` requests / min per AI route.
+- **Security headers**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`.
+- **Sanitization & clamping**: Regex input cleaning, length limits, and server-side validation of AI JSON fields.
 
 ---
 
 ## Deploy
 
 ### Frontend — Vercel
-
-Push to GitHub and import the repo on [vercel.com](https://vercel.com). No build command, no env vars. Every `git push` auto-redeploys.
+Push to GitHub and import the repo on [vercel.com](https://vercel.com). No build step or env vars needed.
 
 ### Backend — Render
-
 1. New Web Service → connect repo → set Root Directory to `backend`
 2. Build Command: `npm install` · Start Command: `npm start`
 3. Add env var: `GROQ_API_KEY`
-4. The `PROD_BACKEND` URL in `js/filler.js` is already pointed at your Render URL
 
 ---
 
@@ -255,27 +253,18 @@ Push to GitHub and import the repo on [vercel.com](https://vercel.com). No build
 
 ### Shipped ✅
 
-- [x] Mood-based search with keyword-to-genre mapping
-- [x] Daily deterministic Anime of the Day (clickable → detail modal)
-- [x] Filler Checker — local DB + AI backend fallback (Groq compound-mini → compound)
-- [x] Genre Mixer with two-genre intersection and 10 legendary combo presets
-- [x] Year-Wise Rankings (1990–2026), live-airing support
-- [x] **Anime Detail Modal** — trailer, synopsis, studio, score across all 4 pages
-- [x] **Dual-provider API engine** — AniList primary, Jikan fallback, silent auto-switch
-- [x] **Client-side 30-minute cache** — instant repeated queries via sessionStorage
-- [x] **Skeleton shimmer loaders** — animated placeholders during all data fetches
-- [x] **Fuzzy anime matching** — handles typos, punctuation, alternate spellings
-- [x] Groq model fallback chain (compound-mini → compound)
-- [x] Secure Express backend — CORS, rate limiting, sanitization & validation
-- [x] Full mobile responsiveness across all 4 pages
-- [x] Konami code easter egg
-
-### Future
-
-- [ ] AI-assisted recommendation engine (similar to X, you might like Y)
-- [ ] Hidden gems discovery mode (under-rated, high score, low popularity)
-- [ ] Voice-based vibe search
-- [ ] Watchlist / bookmark with localStorage persistence
+- [x] Mood-based search (12 moods) with word-boundary scoring & **AI Vibe Oracle**
+- [x] Discovery modes: **Trending**, **Hidden Gems**, **Airing Now**, and **Random Roulette**
+- [x] **Voice-based vibe search** via Web Speech API
+- [x] **Persistent Watchlist** (`localStorage`) with episode tracker, slide-over drawer & JSON export/import
+- [x] **Command Palette (`Ctrl+K` / `/`)** & toast notifications across all pages
+- [x] Daily deterministic Anime of the Day with quick Watchlist save
+- [x] Filler Checker — local DB (26 shows), Levenshtein + alias matching, visual ratio bar, Episode Map, Copy Skip List & Groq AI fallback
+- [x] Genre Mixer — 20 genres/tags, 10 legendary combos, random mix, sort/format filters & shareable URLs
+- [x] Year-Wise Rankings (`1980–2026`) with slider, era badge, format/season filters & keyboard navigation
+- [x] Interactive Anime Detail Modal — trailer, synopsis, studio, Watchlist controls, filler link & **Similar Anime** recommendations
+- [x] Dual-provider API engine (Jikan primary, AniList GraphQL failover, 30-min cache)
+- [x] Automated Node.js test suite (`npm test`) & GitHub Actions CI
 
 ---
 
@@ -287,10 +276,9 @@ MIT — see [LICENSE](LICENSE).
 
 ## Acknowledgements
 
-- [AniList GraphQL API](https://anilist.gitbook.io/anilist-apiv2-docs/) — primary anime data, trailers, studios, synopses
-- [Jikan API v4](https://jikan.moe) — unofficial MyAnimeList REST API (secondary source)
-- [animefillerlist.com](https://www.animefillerlist.com/) — filler episode data source
-- [Groq](https://groq.com) / compound-mini — AI filler lookup fallback
+- [Jikan API v4](https://jikan.moe) & [AniList GraphQL API](https://anilist.gitbook.io/anilist-apiv2-docs/) — anime metadata, trailers, studios, recommendations
+- [animefillerlist.com](https://www.animefillerlist.com/) — filler episode dataset source
+- [Groq](https://groq.com) — AI filler, vibe & recommendation endpoints
 - Fonts: Bebas Neue, Rajdhani, Space Mono via Google Fonts
 - Hosted on [Vercel](https://vercel.com) + [Render](https://render.com)
 
