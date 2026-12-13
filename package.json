@@ -1,0 +1,12 @@
+{
+  "name": "animatch",
+  "version": "3.0.0",
+  "private": true,
+  "description": "AniMatch — Mood search, genre mixer, filler checker, year rankings, and watchlist tracker.",
+  "scripts": {
+    "start": "node scripts/dev-server.mjs",
+    "test": "node --test tests/backend.test.mjs tests/frontend.test.mjs tests/ui_e2e.test.mjs",
+    "test:backend": "node --test tests/backend.test.mjs",
+    "test:frontend": "node --test tests/frontend.test.mjs tests/ui_e2e.test.mjs"
+  }
+}

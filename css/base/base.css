@@ -14,8 +14,17 @@
 
 body {
   background: #08080a;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255, 0, 60, 0.06), transparent 36%),
+    radial-gradient(circle at 88% 85%, rgba(0, 245, 212, 0.05), transparent 38%);
   color: #f0f0f0;
   font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
 }
 
 @keyframes blink  { 0%,100% { opacity:1; } 50% { opacity:0.4; } }

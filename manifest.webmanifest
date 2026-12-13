@@ -1,0 +1,16 @@
+{
+  "name": "AniMatch — Anime Discovery Engine",
+  "short_name": "AniMatch",
+  "description": "Mood search, dual-genre mixer, year-wise rankings, filler checker, and local watchlist.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#08080a",
+  "theme_color": "#ff003c",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AniMatch — Pick a mood, mix genres, skip the filler, and track your anime watchlist with dual AniList + Jikan intelligence.">
+  <meta name="theme-color" content="#ff003c">
   <title>AniMatch — Find Your Next Obsession</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
   <script defer src="/_vercel/insights/script.js"></script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components/modal.css">
@@ -15,7 +19,7 @@
 
   <!-- NAV -->
   <nav>
-    <div class="logo">ANI<span class="r">MA</span>TCH</div>
+    <a href="index.html" class="logo">ANI<span class="r">MA</span>TCH</a>
     <div class="nav-right">
       <div class="live-badge">● LIVE</div>
       <div class="nav-links">
@@ -32,16 +36,25 @@
     <div class="hero-left">
       <div class="eyebrow">// your anime oracle</div>
       <h1>FIND YOUR<br><span class="red">NEXT</span><br><span class="outline">OBSESSION</span></h1>
-      <p>Pick a mood. Type a vibe. We'll find the anime that breaks you emotionally 💀</p>
+      <p>Pick a mood. Type a vibe. Discover hidden gems, skip filler episodes, and track your next obsession.</p>
+      <div class="discovery-modes" role="tablist" aria-label="Discovery modes">
+        <button type="button" class="mode-pill active" id="mode-trending" onclick="loadDiscoveryMode('trending')">🔥 Trending</button>
+        <button type="button" class="mode-pill" id="mode-gems" onclick="loadDiscoveryMode('gems')">💎 Hidden Gems</button>
+        <button type="button" class="mode-pill" id="mode-airing" onclick="loadDiscoveryMode('airing')">📡 Airing Now</button>
+        <button type="button" class="mode-pill mode-roulette" id="mode-roulette" onclick="spinRoulette()">🎲 Roulette</button>
+      </div>
     </div>
     <div class="hero-right">
       <!-- ANIME OF THE DAY -->
       <div class="aotd-card" id="aotd">
         <div class="aotd-label">PICK OF THE DAY</div>
         <div class="aotd-inner">
-          <img id="aotd-img" src="" alt="anime poster">
+          <img id="aotd-img" src="assets/favicon.svg" alt="anime poster">
           <div class="aotd-details">
-            <div class="aotd-score" id="aotd-score">--</div>
+            <div class="aotd-top-row">
+              <div class="aotd-score" id="aotd-score">--</div>
+              <button type="button" class="aotd-save-btn" id="aotd-save-btn" title="Save Anime of the Day">+ WATCHLIST</button>
+            </div>
             <div class="aotd-name" id="aotd-name">Loading...</div>
             <div class="aotd-tags" id="aotd-tags"></div>
           </div>
@@ -49,9 +62,13 @@
       </div>
       <!-- SEARCH -->
       <div class="search-bar">
-        <input type="text" id="search-input" placeholder="dark psychological with betrayal...">
-        <button onclick="handleSearch()">SEARCH →</button>
+        <input type="text" id="search-input" placeholder="dark psychological with betrayal, or title..." aria-label="Search anime or mood">
+        <button type="button" class="mic-btn" id="voice-btn" onclick="startVoiceSearch()" title="Voice vibe search" aria-label="Voice search">
+          <i class="ti ti-microphone"></i>
+        </button>
+        <button type="button" onclick="handleSearch()">SEARCH →</button>
       </div>
+      <div class="search-history-row" id="search-history"></div>
     </div>
   </section>
 
@@ -59,28 +76,34 @@
   <section class="mood-section">
     <div class="section-header">
       <h2>Mood Selector</h2>
-      <span class="count">08</span>
+      <span class="count">12</span>
       <div class="dash-line"></div>
     </div>
     <div class="mood-grid">
-      <div class="mood-btn" data-mood="hype" onclick="selectMood(this)">🔥 Hype</div>
-      <div class="mood-btn" data-mood="mindgames" onclick="selectMood(this)">🧠 Mind Games</div>
-      <div class="mood-btn" data-mood="dark" onclick="selectMood(this)">🌑 Dark</div>
-      <div class="mood-btn" data-mood="romantic" onclick="selectMood(this)">❤️ Romantic</div>
-      <div class="mood-btn" data-mood="happy" onclick="selectMood(this)">☀️ Happy</div>
-      <div class="mood-btn" data-mood="chill" onclick="selectMood(this)">🍃 Chill</div>
-      <div class="mood-btn" data-mood="motivated" onclick="selectMood(this)">🏃 Motivated</div>
-      <div class="mood-btn" data-mood="sad" onclick="selectMood(this)">💧 Sad</div>
+      <button type="button" class="mood-btn" data-mood="hype" onclick="selectMood(this)">🔥 Hype</button>
+      <button type="button" class="mood-btn" data-mood="mindgames" onclick="selectMood(this)">🧠 Mind Games</button>
+      <button type="button" class="mood-btn" data-mood="dark" onclick="selectMood(this)">🌑 Dark</button>
+      <button type="button" class="mood-btn" data-mood="romantic" onclick="selectMood(this)">❤️ Romantic</button>
+      <button type="button" class="mood-btn" data-mood="happy" onclick="selectMood(this)">☀️ Happy</button>
+      <button type="button" class="mood-btn" data-mood="chill" onclick="selectMood(this)">🍃 Chill</button>
+      <button type="button" class="mood-btn" data-mood="motivated" onclick="selectMood(this)">🏃 Motivated</button>
+      <button type="button" class="mood-btn" data-mood="sad" onclick="selectMood(this)">💧 Sad</button>
+      <button type="button" class="mood-btn" data-mood="scifi" onclick="selectMood(this)">🌌 Sci-Fi</button>
+      <button type="button" class="mood-btn" data-mood="isekai" onclick="selectMood(this)">⚔️ Isekai</button>
+      <button type="button" class="mood-btn" data-mood="mystery" onclick="selectMood(this)">🕵️ Mystery</button>
+      <button type="button" class="mood-btn" data-mood="music" onclick="selectMood(this)">🎵 Music</button>
     </div>
   </section>
 
   <!-- RESULTS -->
   <section class="results-section">
     <div class="section-header">
-      <h2>Top Picks</h2>
-      <span class="filter-tag" id="active-mood-label">SELECT A MOOD</span>
+      <h2 id="results-heading">Top Picks</h2>
+      <span class="filter-tag" id="active-mood-label">TRENDING NOW</span>
+      <span class="provider-pill" id="provider-badge"></span>
       <div class="dash-line"></div>
     </div>
+    <div class="ai-vibe-banner" id="ai-vibe-banner" style="display:none;"></div>
     <div class="cards-grid" id="results-grid">
       <!-- cards injected by JS -->
     </div>
@@ -88,17 +111,10 @@
 
   <!-- TICKER -->
   <div class="ticker">
-    <div class="ticker-inner">
-      <span>● Jujutsu Kaisen S3 airing now</span>
-      <span>● One Piece ep 1122 released</span>
-      <span>● Demon Slayer movie announced</span>
-      <span>● Chainsaw Man S2 confirmed</span>
-      <span>● Blue Lock S2 ongoing</span>
-      <span>● Jujutsu Kaisen S3 airing now</span>
-      <span>● One Piece ep 1122 released</span>
-      <span>● Demon Slayer movie announced</span>
-      <span>● Chainsaw Man S2 confirmed</span>
-      <span>● Blue Lock S2 ongoing</span>
+    <div class="ticker-inner" id="home-ticker">
+      <span>● Loading live seasonal anime feed...</span>
+      <span>● Dual-provider engine: Jikan + AniList</span>
+      <span>● Press Ctrl+K anywhere for Command Palette</span>
     </div>
   </div>
 
@@ -111,6 +127,8 @@
   </div>
 
   <script src="js/core/api.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/ui.js"></script>
   <script src="js/core/modal.js"></script>
   <script src="js/pages/app.js"></script>
 </body>

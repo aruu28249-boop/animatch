@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AniMatch Year-Wise Rankings — Explore top anime by year and season from 1980 to 2026.">
+  <meta name="theme-color" content="#ff003c">
   <title>AniMatch — Best Anime By Year</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
   <script defer src="/_vercel/insights/script.js"></script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components/modal.css">
@@ -15,7 +19,7 @@
 
   <!-- NAV -->
   <nav>
-    <div class="logo">ANI<span class="r">MA</span>TCH</div>
+    <a href="index.html" class="logo">ANI<span class="r">MA</span>TCH</a>
     <div class="nav-right">
       <div class="live-badge">● LIVE</div>
       <div class="nav-links">
@@ -31,27 +35,51 @@
   <section class="year-hero">
     <div class="eyebrow">// anime through time</div>
     <h1>BEST ANIME<br><span class="red">BY YEAR</span></h1>
-    <p>Pick any year from 1990 to 2026 — see the top anime that defined that era.</p>
+    <p>Pick any year from 1980 to 2026 — filter by TV, Movie, or Season and see the top titles that defined each era.</p>
 
     <!-- YEAR SELECTOR -->
-    <div class="year-selector">
-      <button class="year-arrow" onclick="changeYear(-1)">←</button>
-      <div class="year-display" id="year-display">2024</div>
-      <button class="year-arrow" onclick="changeYear(1)">→</button>
+    <div class="year-controls-row">
+      <div class="year-selector">
+        <button type="button" class="year-arrow" onclick="changeYear(-1)" aria-label="Previous year">←</button>
+        <div class="year-display" id="year-display">2024</div>
+        <button type="button" class="year-arrow" onclick="changeYear(1)" aria-label="Next year">→</button>
+      </div>
+      <span class="era-badge" id="era-badge">2020s MODERN</span>
+    </div>
+
+    <div class="year-slider-wrap">
+      <input type="range" id="year-slider" min="1980" max="2026" value="2024" aria-label="Select year">
+    </div>
+
+    <!-- FORMAT & SEASON FILTERS -->
+    <div class="year-filters-row">
+      <select id="year-format" class="year-select" aria-label="Filter format" onchange="fetchYearAnime()">
+        <option value="TV">FORMAT: TV SERIES</option>
+        <option value="MOVIE">FORMAT: MOVIES</option>
+        <option value="ALL">FORMAT: ALL</option>
+      </select>
+      <select id="year-season" class="year-select" aria-label="Filter season" onchange="fetchYearAnime()">
+        <option value="ALL">SEASON: FULL YEAR</option>
+        <option value="WINTER">WINTER (JAN–MAR)</option>
+        <option value="SPRING">SPRING (APR–JUN)</option>
+        <option value="SUMMER">SUMMER (JUL–SEP)</option>
+        <option value="FALL">FALL (OCT–DEC)</option>
+      </select>
     </div>
 
     <!-- QUICK YEAR JUMPS -->
     <div class="quick-years">
       <span class="quick-label">JUMP TO:</span>
-      <div class="quick-btn" onclick="jumpYear(1999)">1999</div>
-      <div class="quick-btn" onclick="jumpYear(2004)">2004</div>
-      <div class="quick-btn" onclick="jumpYear(2007)">2007</div>
-      <div class="quick-btn" onclick="jumpYear(2011)">2011</div>
-      <div class="quick-btn" onclick="jumpYear(2015)">2015</div>
-      <div class="quick-btn" onclick="jumpYear(2019)">2019</div>
-      <div class="quick-btn" onclick="jumpYear(2023)">2023</div>
-      <div class="quick-btn" onclick="jumpYear(2025)">2025</div>
-      <div class="quick-btn" onclick="jumpYear(2026)">2026</div>
+      <button type="button" class="quick-btn" onclick="jumpYear(1988)">1988</button>
+      <button type="button" class="quick-btn" onclick="jumpYear(1999)">1999</button>
+      <button type="button" class="quick-btn" onclick="jumpYear(2004)">2004</button>
+      <button type="button" class="quick-btn" onclick="jumpYear(2007)">2007</button>
+      <button type="button" class="quick-btn" onclick="jumpYear(2011)">2011</button>
+      <button type="button" class="quick-btn" onclick="jumpYear(2015)">2015</button>
+      <button type="button" class="quick-btn" onclick="jumpYear(2019)">2019</button>
+      <button type="button" class="quick-btn" onclick="jumpYear(2023)">2023</button>
+      <button type="button" class="quick-btn" onclick="jumpYear(2025)">2025</button>
+      <button type="button" class="quick-btn" onclick="jumpYear(2026)">2026</button>
     </div>
   </section>
 
@@ -87,11 +115,6 @@
       <span>● 2013 — Attack on Titan · Monogatari S2 · HxH</span>
       <span>● 2011 — Madoka Magica · Steins Gate · HxH 2011</span>
       <span>● 2009 — FMA Brotherhood · Fairy Tail · Darker than Black</span>
-      <span>● 2023 — Oshi no Ko · Vinland Saga S2 · Mushoku Tensei S2</span>
-      <span>● 2019 — Vinland Saga · Dr Stone · Demon Slayer</span>
-      <span>● 2013 — Attack on Titan · Monogatari S2 · HxH</span>
-      <span>● 2011 — Madoka Magica · Steins Gate · HxH 2011</span>
-      <span>● 2009 — FMA Brotherhood · Fairy Tail · Darker than Black</span>
     </div>
   </div>
 
@@ -104,6 +127,8 @@
   </div>
 
   <script src="js/core/api.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/ui.js"></script>
   <script src="js/core/modal.js"></script>
   <script src="js/pages/yearwise.js"></script>
 </body>

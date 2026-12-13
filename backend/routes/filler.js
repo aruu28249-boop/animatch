@@ -1,54 +1,46 @@
-// routes/filler.js
+// backend/routes/filler.js
 // GET /api/filler-check?anime=One Piece
 
 import express from 'express';
 import rateLimit from 'express-rate-limit';
+import { sanitizeAnimeName, validateAnimeName, normalizeFillerPayload } from '../utils/validators.js';
+import { callGroqJSON } from '../utils/groqClient.js';
 
-const router = express.Router();
+export function createFillerRouter({ cache, fetchImpl = globalThis.fetch, getApiKey = () => process.env.GROQ_API_KEY } = {}) {
+  const router = express.Router();
 
-// ── ROUTE-LEVEL RATE LIMIT ──
-// 10 requests per IP per minute on the AI endpoint
-const fillerLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many filler checks — please wait a moment before trying again.' },
-});
+  // ── ROUTE-LEVEL RATE LIMIT ──
+  // 15 requests per IP per minute on the AI endpoint
+  const fillerLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 15,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many filler checks — please wait a moment before trying again.' },
+  });
 
-// ── INPUT SANITIZATION ──
-function sanitizeAnimeName(raw) {
-  return raw
-    .trim()
-    .slice(0, 100)
-    .replace(/[^a-zA-Z0-9\s\-:.''()!?]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+  router.get('/filler-check', fillerLimiter, async (req, res) => {
+    const { anime } = req.query;
 
-// ── INPUT VALIDATION ──
-function validateAnimeName(name) {
-  if (!name || name.length === 0) return 'Anime name cannot be empty.';
-  if (name.length < 2) return 'Anime name is too short.';
-  if (name.length > 100) return 'Anime name is too long (max 100 characters).';
-  if (!/[a-zA-Z0-9]/.test(name)) return 'Anime name must contain at least one letter or number.';
-  return null;
-}
+    const sanitized = sanitizeAnimeName(anime || '');
+    const validationError = validateAnimeName(sanitized);
+    if (validationError) return res.status(400).json({ error: validationError });
 
-router.get('/filler-check', fillerLimiter, async (req, res) => {
-  const { anime } = req.query;
+    const cacheKey = `filler:${sanitized.toLowerCase()}`;
+    if (cache) {
+      const cached = cache.get(cacheKey);
+      if (cached) {
+        return res.status(200).json({ source: 'cache', data: cached });
+      }
+    }
 
-  const sanitized = sanitizeAnimeName(anime || '');
-  const validationError = validateAnimeName(sanitized);
-  if (validationError) return res.status(400).json({ error: validationError });
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      console.error('GROQ_API_KEY is not set in environment variables');
+      return res.status(500).json({ error: 'Server misconfigured — missing API key' });
+    }
 
-  const GROQ_API_KEY = process.env.GROQ_API_KEY;
-  if (!GROQ_API_KEY) {
-    console.error('GROQ_API_KEY is not set in environment variables');
-    return res.status(500).json({ error: 'Server misconfigured — missing API key' });
-  }
-
-  const prompt = `
+    const prompt = `
 You are an anime filler-episode expert. For the anime "${sanitized}", return ONLY a JSON object
 (no markdown, no explanation, no code fences) in EXACTLY this format:
 
@@ -72,54 +64,27 @@ Rules:
 - Return ONLY the JSON object. No other text. Do not truncate.
 `.trim();
 
-  const candidateModels = ['groq/compound-mini', 'groq/compound'];
-  let parsed = null;
+    const aiResult = await callGroqJSON({
+      apiKey,
+      prompt,
+      temperature: 0.1,
+      maxTokens: 1500,
+      fetchImpl,
+    });
 
-  for (const model of candidateModels) {
-    try {
-      const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${GROQ_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.1,
-          max_tokens: 1500,
-          response_format: { type: 'json_object' },
-        }),
-      });
-
-      if (!groqResponse.ok) {
-        const errText = await groqResponse.text();
-        console.error(`Groq API error with model ${model}:`, errText);
-        continue;
-      }
-
-      const data = await groqResponse.json();
-      const rawText = data.choices?.[0]?.message?.content || '';
-      const cleaned = rawText.replace(/```json|```/g, '').trim();
-
-      try {
-        parsed = JSON.parse(cleaned);
-        if (typeof parsed.totalEpisodes === 'number') {
-          break;
-        }
-      } catch (parseErr) {
-        console.error(`Failed to parse AI response for model ${model}:`, cleaned);
-      }
-    } catch (err) {
-      console.error(`Filler check call error for model ${model}:`, err);
+    const normalized = aiResult ? normalizeFillerPayload(aiResult.parsed, sanitized) : null;
+    if (!normalized) {
+      return res.status(502).json({ error: 'AI service returned invalid or unavailable data' });
     }
-  }
 
-  if (!parsed || typeof parsed.totalEpisodes !== 'number') {
-    return res.status(502).json({ error: 'AI service returned invalid or unavailable data' });
-  }
+    if (cache) {
+      cache.set(cacheKey, normalized);
+    }
 
-  return res.status(200).json({ source: 'ai', data: parsed });
-});
+    return res.status(200).json({ source: 'ai', model: aiResult.model, data: normalized });
+  });
 
-export default router;
+  return router;
+}
+
+export default createFillerRouter();

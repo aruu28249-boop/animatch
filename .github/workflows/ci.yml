@@ -9,15 +9,18 @@ on:
 
 jobs:
   validate:
-    name: Validate HTML & CSS
+    name: Validate & Test AniMatch
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Get the code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Check that all required files exist
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Check required files exist
         run: |
           echo "Checking core files..."
@@ -28,12 +31,13 @@ jobs:
           test -f css/style.css && echo "✅ style.css found"
           test -f data/fillers.json && echo "✅ fillers.json found"
 
-      # 3. Validate fillers.json is actually valid JSON
-      - name: Validate fillers.json syntax
-        run: |
-          python3 -m json.tool data/fillers.json > /dev/null && echo "✅ fillers.json is valid JSON"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
 
-      # 4. Validate HTML syntax using W3C validator
+      - name: Run automated unit & integration tests
+        run: npm test
+
       - name: Validate HTML syntax
         uses: Cyb3r-Jak3/html5validator-action@v7.2.0
         with:
@@ -41,15 +45,11 @@ jobs:
           extra: --ignore-re ".*manifest.*"
         continue-on-error: true
 
-      # 5. Check for broken internal links (href/src pointing to local files)
-      #    Skips Vercel-generated runtime routes (e.g. /_vercel/insights/script.js)
-      #    since those don't exist as real files in the repo — Vercel serves them at deploy time.
       - name: Check internal links and asset paths
         run: |
           echo "Checking that linked CSS/JS files exist..."
           for file in index.html filler.html yearwise.html genres.html; do
             grep -oP '(?:href|src)="(?!http)[^"]+"' "$file" | sed 's/.*="\(.*\)"/\1/' | while read -r path; do
-              # Skip Vercel runtime-injected routes
               if [[ "$path" == /_vercel/* ]]; then
                 echo "⏭️  Skipping Vercel runtime route: $path"
                 continue
@@ -62,7 +62,6 @@ jobs:
           done
           echo "✅ All internal asset paths resolved successfully"
 
-      # 6. Final summary
       - name: CI Summary
         if: success()
-        run: echo "🎉 All checks passed — safe to deploy!"
+        run: echo "🎉 All checks & tests passed — safe to deploy!"

@@ -3,32 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="AniMatch Genre Mixer — Pick two genres, sort by score or popularity, and discover anime crossovers.">
+  <meta name="theme-color" content="#ff003c">
   <title>AniMatch — Genre Mixer</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
   <script defer src="/_vercel/insights/script.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="css/style.css"/>
   <link rel="stylesheet" href="css/components/modal.css"/>
-<script src="js/utils/easter-egg.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <script src="js/utils/easter-egg.js"></script>
 </head>
 <body>
 
-  <!-- TICKER -->
-  <div class="ticker-wrap">
-    <span class="ticker-content" id="ticker-text">
-      ★ GENRE MIXER ACTIVATED ★ PICK TWO GENRES ★ FIND YOUR PERFECT ANIME ★ POWERED BY JIKAN API ★ ANIMATCH v2.0 ★ MIX IT UP ★
-    </span>
-  </div>
-
   <!-- NAV -->
   <nav>
-    <a href="index.html" class="nav-logo">Ani<span>Match</span></a>
-    <div class="nav-links">
-      <a href="index.html">Home</a>
-      <a href="yearwise.html">Year Wise</a>
-      <a href="filler.html">Filler Check</a>
-      <a href="genres.html" class="active">Genre Mixer</a>
+    <a href="index.html" class="logo">ANI<span class="r">MA</span>TCH</a>
+    <div class="nav-right">
+      <div class="live-badge">● LIVE</div>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="yearwise.html">Years</a>
+        <a href="filler.html">Fillers</a>
+        <a href="genres.html" class="active">Mix</a>
+      </div>
     </div>
   </nav>
 
@@ -55,25 +56,22 @@
         <div class="genre-panel">
           <div class="genre-panel-title red">Genre 1 — Primary</div>
           <div class="genre-selected-display red empty" id="display-g1">PICK ONE</div>
-          <div class="genre-tags" id="tags-g1">
-            <!-- filled by JS -->
-          </div>
+          <div class="genre-tags" id="tags-g1"></div>
         </div>
 
         <!-- MIX BUTTON (middle column) -->
         <div class="mix-column">
           <div class="mix-connector">╋</div>
-          <button class="btn-mix" id="btn-mix" disabled onclick="doMix()">MIX</button>
-          <button class="btn-clear" onclick="clearSelections()">✕ CLEAR</button>
+          <button type="button" class="btn-mix" id="btn-mix" disabled onclick="doMix()">MIX</button>
+          <button type="button" class="btn-surprise" onclick="surpriseMix()">🎲 RANDOM</button>
+          <button type="button" class="btn-clear" onclick="clearSelections()">✕ CLEAR</button>
         </div>
 
         <!-- GENRE 2 -->
         <div class="genre-panel">
           <div class="genre-panel-title teal">Genre 2 — Secondary</div>
           <div class="genre-selected-display teal empty" id="display-g2">PICK ONE</div>
-          <div class="genre-tags" id="tags-g2">
-            <!-- filled by JS -->
-          </div>
+          <div class="genre-tags" id="tags-g2"></div>
         </div>
 
       </div>
@@ -82,9 +80,7 @@
     <!-- QUICK PRESETS -->
     <div class="preset-section">
       <div class="section-label">// LEGENDARY COMBOS</div>
-      <div class="preset-chips" id="preset-chips">
-        <!-- filled by JS -->
-      </div>
+      <div class="preset-chips" id="preset-chips"></div>
     </div>
 
     <!-- RESULTS -->
@@ -94,13 +90,13 @@
       <div class="welcome-state" id="welcome-state">
         <div class="big-icon">⚡</div>
         <h3>READY TO <span>MIX</span>?</h3>
-        <p>Select one genre from each panel above, then smash that MIX button. Or try a legendary combo below.</p>
+        <p>Select one genre from each panel above, smash MIX, or hit RANDOM for a surprise crossover.</p>
       </div>
 
       <!-- LOADING -->
       <div class="loading-state" id="loading-state">
         <div class="loading-spinner"></div>
-        <div class="loading-label">Fetching matches from Jikan...</div>
+        <div class="loading-label">Fetching matches...</div>
       </div>
 
       <!-- EMPTY -->
@@ -115,11 +111,23 @@
         <div class="results-header">
           <div class="results-title">RESULTS</div>
           <div class="results-count" id="results-count"></div>
+          <div class="mix-controls">
+            <select id="mix-sort" class="mix-select" aria-label="Sort results" onchange="doMix()">
+              <option value="score">SORT: TOP SCORE</option>
+              <option value="popularity">SORT: MOST POPULAR</option>
+              <option value="start_date">SORT: NEWEST</option>
+            </select>
+            <select id="mix-format" class="mix-select" aria-label="Filter by format" onchange="doMix()">
+              <option value="ALL">FORMAT: ALL</option>
+              <option value="TV">FORMAT: TV</option>
+              <option value="MOVIE">FORMAT: MOVIE</option>
+            </select>
+          </div>
         </div>
         <div class="results-combo-label" id="results-combo-label"></div>
-        <div class="cards-grid" id="cards-grid"></div>
+        <div class="genres-cards-grid" id="cards-grid"></div>
         <div class="load-more-wrap">
-          <button class="btn-load-more" id="btn-load-more" onclick="loadMore()">LOAD MORE</button>
+          <button type="button" class="btn-load-more" id="btn-load-more" onclick="loadMore()">LOAD MORE</button>
         </div>
       </div>
 
@@ -127,10 +135,24 @@
 
   </div>
 
-  <!-- SIDE DECORATION -->
-  <div class="side-label">ANIMATCH · GENRE MIXER</div>
+  <!-- TICKER -->
+  <div class="ticker">
+    <div class="ticker-inner">
+      <span id="ticker-text">★ GENRE MIXER ACTIVATED ★ PICK TWO GENRES ★ DUAL-PROVIDER ENGINE ★ ANIMATCH ★</span>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <a href="index.html" class="bnav"><i class="ti ti-home"></i>home</a>
+    <a href="yearwise.html" class="bnav"><i class="ti ti-calendar"></i>years</a>
+    <a href="filler.html" class="bnav"><i class="ti ti-list"></i>fillers</a>
+    <a href="genres.html" class="bnav active"><i class="ti ti-adjustments"></i>mix</a>
+  </div>
 
   <script src="js/core/api.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/ui.js"></script>
   <script src="js/core/modal.js"></script>
   <script src="js/pages/genres.js"></script>
 </body>

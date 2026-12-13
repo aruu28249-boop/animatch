@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AniMatch Filler Checker — Instant canon vs. filler episode breakdown, visual timeline, and AI-powered filler lookup.">
+  <meta name="theme-color" content="#ff003c">
   <title>AniMatch — Filler Checker</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
   <script defer src="/_vercel/insights/script.js"></script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components/modal.css">
@@ -15,7 +19,7 @@
 
   <!-- NAV -->
   <nav>
-    <div class="logo">ANI<span class="r">MA</span>TCH</div>
+    <a href="index.html" class="logo">ANI<span class="r">MA</span>TCH</a>
     <div class="nav-right">
       <div class="live-badge">● LIVE</div>
       <div class="nav-links">
@@ -31,22 +35,29 @@
   <section class="filler-hero">
     <div class="eyebrow">// skip the garbage</div>
     <h1>FILLER<br><span class="red">CHECKER</span></h1>
-    <p>Search any anime — see exactly which episodes are fillers so you never waste time again 💀</p>
+    <p>Search any anime — see canon vs. filler timelines, skip guides, and exact episode maps so you never waste time again.</p>
 
-    <div class="search-bar filler-search">
-      <input type="text" id="filler-input" placeholder="e.g. Naruto, Bleach, One Piece...">
-      <button onclick="checkFiller()">CHECK →</button>
+    <div class="filler-search-wrap">
+      <div class="search-bar filler-search">
+        <input type="text" id="filler-input" placeholder="e.g. Naruto, Bleach, One Piece, JJK..." autocomplete="off" aria-label="Anime name for filler check">
+        <button type="button" onclick="checkFiller()">CHECK →</button>
+      </div>
+      <div class="filler-autocomplete" id="filler-autocomplete" style="display:none;"></div>
     </div>
 
     <!-- POPULAR SHORTCUTS -->
     <div class="quick-picks">
       <span class="quick-label">POPULAR:</span>
-      <div class="quick-btn" onclick="quickSearch('naruto')">Naruto</div>
-      <div class="quick-btn" onclick="quickSearch('bleach')">Bleach</div>
-      <div class="quick-btn" onclick="quickSearch('one-piece')">One Piece</div>
-      <div class="quick-btn" onclick="quickSearch('dragon-ball-z')">Dragon Ball Z</div>
-      <div class="quick-btn" onclick="quickSearch('boruto')">Boruto</div>
+      <button type="button" class="quick-btn" onclick="quickSearch('naruto')">Naruto</button>
+      <button type="button" class="quick-btn" onclick="quickSearch('naruto-shippuden')">Shippuden</button>
+      <button type="button" class="quick-btn" onclick="quickSearch('bleach')">Bleach</button>
+      <button type="button" class="quick-btn" onclick="quickSearch('one-piece')">One Piece</button>
+      <button type="button" class="quick-btn" onclick="quickSearch('dragon-ball-z')">DBZ</button>
+      <button type="button" class="quick-btn" onclick="quickSearch('boruto')">Boruto</button>
+      <button type="button" class="quick-btn quick-dir-btn" id="toggle-dir-btn" onclick="toggleDirectory()">BROWSE ALL (26)</button>
     </div>
+
+    <div class="filler-directory" id="filler-directory" style="display:none;"></div>
   </section>
 
   <!-- RESULTS -->
@@ -54,10 +65,13 @@
 
     <!-- ANIME INFO BAR -->
     <div class="anime-info-bar">
-      <img id="filler-poster" src="" alt="poster">
+      <img id="filler-poster" src="assets/favicon.svg" alt="poster">
       <div class="anime-info-text">
         <div class="anime-info-title" id="filler-title">--</div>
         <div class="anime-info-meta" id="filler-meta">--</div>
+      </div>
+      <div class="filler-bar-actions">
+        <button type="button" class="filler-action-btn" id="copy-skip-btn" onclick="copySkipGuide()">COPY SKIP LIST</button>
       </div>
     </div>
 
@@ -81,9 +95,27 @@
       </div>
     </div>
 
+    <!-- VISUAL CANON VS FILLER BAR -->
+    <div class="filler-ratio-wrap" id="filler-ratio-wrap" style="display:none;">
+      <div class="filler-ratio-legend">
+        <span class="leg-canon">■ CANON</span>
+        <span class="leg-mixed" id="leg-mixed" style="display:none;">■ MIXED</span>
+        <span class="leg-filler">■ FILLER</span>
+      </div>
+      <div class="filler-ratio-bar">
+        <div class="ratio-seg ratio-canon" id="ratio-canon"></div>
+        <div class="ratio-seg ratio-mixed" id="ratio-mixed"></div>
+        <div class="ratio-seg ratio-filler" id="ratio-filler"></div>
+      </div>
+    </div>
+
     <!-- FILLER EPISODES LIST -->
-    <div class="section-header" style="padding: 0 24px;">
-      <h2>Filler Episodes</h2>
+    <div class="section-header">
+      <h2>Filler Breakdown</h2>
+      <div class="view-toggle" id="filler-view-toggle" style="display:none;">
+        <button type="button" class="view-btn active" id="btn-view-ranges" onclick="setFillerView('ranges')">RANGES</button>
+        <button type="button" class="view-btn" id="btn-view-grid" onclick="setFillerView('grid')">EPISODE MAP</button>
+      </div>
       <div class="dash-line"></div>
     </div>
 
@@ -97,12 +129,11 @@
   </section>
 
   <!-- TICKER -->
-<!-- TICKER -->
-<div class="ticker">
-  <div class="ticker-inner" id="filler-ticker">
-    <span>// loading filler stats...</span>
+  <div class="ticker">
+    <div class="ticker-inner" id="filler-ticker">
+      <span>// loading filler stats...</span>
+    </div>
   </div>
-</div>
 
   <!-- BOTTOM NAV -->
   <div class="bottom-nav">
@@ -113,6 +144,8 @@
   </div>
 
   <script src="js/core/api.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/ui.js"></script>
   <script src="js/core/modal.js"></script>
   <script src="js/pages/filler.js"></script>
 </body>

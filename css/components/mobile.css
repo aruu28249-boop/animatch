@@ -1,24 +1,25 @@
 @media (max-width: 860px) {
   .selector-grid { grid-template-columns: 1fr; }
-  .mix-column    { flex-direction: row; padding-top: 0; justify-content: center; }
+  .mix-column    { flex-direction: row; padding-top: 0; justify-content: center; flex-wrap: wrap; }
+  .mix-column > button { width: auto; flex: 1; min-width: 100px; }
   .mix-connector { display: none; }
 }
 
 @media (max-width: 768px) {
-  .nav-links { gap: 10px; }
-  .nav-links a { font-size: 10px; padding: 4px 8px; letter-spacing: 0; }
+  nav { padding: 12px 16px; }
+  .nav-links { display: none; }
   .live-badge { display: none; }
   .hero { grid-template-columns: 1fr; padding: 20px 16px; }
   .hero-left h1 { font-size: 48px; }
   .hero-left p { max-width: 100%; }
   .cards-grid { grid-template-columns: repeat(2, 1fr); }
-  .card:nth-child(2), .card:nth-child(4) { transform: none; }
-  .card:nth-child(2):hover, .card:nth-child(4):hover { transform: translateY(-3px); }
   .mood-section, .results-section { padding: 0 16px 24px; }
   .filler-hero { padding: 24px 16px; }
   .filler-hero h1 { font-size: 48px; }
   .filler-results { padding: 0 16px 24px; }
   .filler-search { max-width: 100%; }
+  .anime-info-bar { flex-wrap: wrap; padding-bottom: 12px; }
+  .filler-bar-actions { padding-left: 14px; }
   .stats-row { grid-template-columns: repeat(2, 1fr); }
   .year-hero { padding: 24px 16px; }
   .year-hero h1 { font-size: 48px; }
@@ -33,9 +34,5 @@
   .section-header h2 { font-size: 18px; }
   .quick-years { gap: 6px; }
   .quick-btn { font-size: 11px; padding: 4px 10px; }
-}
-
-@media (max-width: 560px) {
-  .anime-card:nth-child(3n+2),
-  .anime-card:nth-child(5n+4) { margin-top: 0; }
+  .mix-controls { margin-left: 0; width: 100%; }
 }
